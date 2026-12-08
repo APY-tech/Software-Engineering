@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.25)  8 DEC 2026 14:52
+This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.25)  8 DEC 2026 16:10
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -726,16 +726,46 @@ Package fontspec Info:
 (fontspec)             <->"SimSun/OT:script=hani;language=dflt;"
 
 
+Underfull \hbox (badness 4832) in paragraph at lines 38--41
+[]\TU/lmr/m/n/10.95 Pylint \TU/SimSun(0)/m/n/10.95 沿 用 项 目 里 的 \TU/Consolas(0)/
+m/n/10.95 pylintrc\TU/SimSun(0)/m/n/10.95 ：|  行 宽 \TU/lmr/m/n/10.95 79\TU/SimSu
+n(0)/m/n/10.95 、|  参 数 上 限 \TU/lmr/m/n/10.95 6\TU/SimSun(0)/m/n/10.95 、|  属 性 上
+ 限 \TU/lmr/m/n/10.95 14\TU/SimSun(0)/m/n/10.95 ，|  只 关 闭
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 38--41
+\TU/Consolas(0)/m/n/10.95 duplicate-code\TU/SimSun(0)/m/n/10.95 、| \TU/Consolas
+(0)/m/n/10.95 too-few-public-methods\TU/SimSun(0)/m/n/10.95 、| \TU/Consolas(0)/
+m/n/10.95 too-many-lines \TU/SimSun(0)/m/n/10.95 三 项 与 分 析 目 标 无 关
+ []
+
+
 
 [1
 
-]
+]) (./sec2.tex
 
-[2]) (./sec2.tex
+[2]
+Underfull \hbox (badness 5711) in paragraph at lines 54--57
+[]\TU/SimSun(1)/m/n/10.95 自 顶 向 下 串 起 认 证、|  商 品、|  审 核、|  交 易、|  举 报、|  统 计、| 
+ 日 志 与 仓 储，|  共 \TU/lmr/m/n/10.95 7 \TU/SimSun(1)/m/n/10.95 个 用 例
+ []
+
+
 
 [3]
+Underfull \hbox (badness 1442) in paragraph at lines 85--88
+[]\TU/lmr/m/n/10.95 6 \TU/SimSun(1)/m/n/10.95 个 测 试 函 数、|  每 个 \TU/lmr/m/n/10.9
+5 100–300 \TU/SimSun(1)/m/n/10.95 次 输 入  |（\TU/Consolas(0)/m/n/10.95 test/fuzz/
+test_robustness.py\TU/SimSun(1)/m/n/10.95 ） ，|  覆 盖
+ []
 
-[4]
+Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on i
+nput line 115.
+(./ci.yml
+
+[4])
 File: img/ci.png Graphic file (type bmp)
 <img/ci.png>
 ) (./sec3.tex
@@ -756,15 +786,15 @@ L3 programming layer <2022/08/05>
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 2FC178C04FF2BA6D1AB156EEF557C459;1791.
+(rerunfilecheck)             Checksum: 0C11B39B24AC2D1368C77BBC541A20AA;1735.
  ) 
 Here is how much of TeX's memory you used:
- 17554 strings out of 473832
- 386530 string characters out of 5733158
- 1015009 words of memory out of 5000000
- 40364 multiletter control sequences out of 15000+600000
+ 17636 strings out of 473832
+ 391111 string characters out of 5733158
+ 1187949 words of memory out of 5000000
+ 40443 multiletter control sequences out of 15000+600000
  563014 words of font info for 89 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 93i,12n,111p,1190b,1017s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 93i,13n,111p,1190b,1853s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
 Output written on main.pdf (8 pages).

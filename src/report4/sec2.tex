@@ -2,11 +2,11 @@
 
 \subsection{单元测试与覆盖率}
 
-选公开查询子功能 \code{ItemService.search}（含 \code{\_match} 与 \code{\_sort}）作测试对象，
-理由是它是 REQ-005 的全部落点：关键词、分类、价格区间、状态、排序五个维度都在这里组合，
-边界最多。
+测试对象取公开查询子功能 \code{ItemService.search}（含 \code{\_match} 与 \code{\_sort}）。
+选它是因为 REQ-005 的五个筛选维度都在这里组合，分支最多。
 
-用 pytest 写了 22 个用例（\code{test/unit/test\_search.py}），按五组组织：
+环境为 pytest 9.2.0 + coverage.py 7.18.0，Python 3.13.14。用例用内存仓储装配应用，不读写
+真实文件。共 22 个用例（\code{test/unit/test\_search.py}），按四组组织：
 
 \begin{table}[htbp]
 \centering
@@ -24,7 +24,10 @@
 \end{tabularx}
 \end{table}
 
-覆盖率用 coverage.py 统计，只跑这 22 个用例时：
+举两例对照预期与实际：价格下限 50.00、上限 10.00 时应抛 \code{ValidationError}，实际抛出；
+上下限同为 35.00 时应只返回该商品，实际返回一条。22 个用例全部通过。
+
+覆盖率只跑这 22 个用例时：
 
 \begin{table}[htbp]
 \centering
@@ -35,7 +38,7 @@
 函数 & 作用 & 覆盖行 / 总行 & 覆盖率 \\
 \midrule
 \code{search()} & 参数校验与筛选入口 & 10 / 10 & 100\% \\
-\code{\_match()} & 单条商品的五维匹配 & 13 / 13 & 100\% \\
+\code{\_match()} & 单条商品五维匹配 & 13 / 13 & 100\% \\
 \code{\_sort()} & 三种排序 & 6 / 6 & 100\% \\
 \midrule
 合计 & —— & 29 / 29 & \textbf{100\%} \\
@@ -43,51 +46,51 @@
 \end{tabular}
 \end{table}
 
-覆盖率达标（要求 80\%），用例数也超过 10 条。需要说明的是 \code{item.py} 整体只有 58\%，
-因为同一文件里的发布、修改、送审等方法不在本次单元测试范围内，由集成测试覆盖。
+\code{item.py} 整体只有 58\%，因为同文件里的发布、修改、送审等方法不在单元测试范围内，
+由集成测试覆盖。
 
 \subsection{集成测试}
 
-按自顶向下的方式串了六个服务加仓储，共 7 个用例（\code{test/trade\_flow.py}），
-每个用例从已登录的令牌开始，只在链路末端断言。
+自顶向下串起认证、商品、审核、交易、举报、统计、日志与仓储，共 7 个用例
+（\code{test/integration/}\allowbreak\code{test\_trade\_flow.py}）。每个用例从已登录令牌
+开始，只在链路末端断言：
 
 \begin{table}[htbp]
 \centering
 \caption{集成测试用例}\label{tab:integration}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}L{4.2cm}L{2.4cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{3.4cm}L{3.0cm}Y@{}}
 \toprule
 用例 & 涉及的模块 & 断言点 \\
 \midrule
-完整交易链 & 认证、商品、审核、交易、统计、日志 & 状态依次为草稿→已发布→已预约→已确认→已完成；统计金额与日志记录一致 \\
-举报处置链 & 商品、举报、查询 & 处置后举报状态为已下架，商品从公开查询消失 \\
-跨进程持久化 & 仓储、装配 & 重新装配应用后用户与商品数量不变 \\
-新卖家统计 & 统计、认证 & 无交易时完成数为 0、金额为 0 \\
-非法处置动作（3 组） & 举报、异常 & 传空串、未知动作、带空格的动作都抛 \code{ValidationError} \\
+完整交易链 & 认证、商品、审核、交易、统计、日志 & 状态依次为草稿→已发布→已预约→已确认→已完成；统计金额与日志一致 \\
+举报处置链 & 商品、举报、查询 & 处置后举报为已下架，商品从公开查询消失 \\
+跨进程持久化 & 仓储、装配 & 重新装配后用户与商品数量不变 \\
+新卖家统计 & 统计、认证 & 无成交时完成数为 0、金额为 0 \\
+非法处置动作（3 组） & 举报、异常 & 传空串、未知动作、带空格动作均抛 \code{ValidationError} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-集成测试发现了一个单元测试没覆盖的缺陷：新注册卖家查询统计时，\code{seller\_summary}
-用 \code{amount / finished} 计算平均客单价，此时 \code{finished == 0}，抛
-\code{DivisionUndefined}。这个问题在演示数据下不会出现，因为演示卖家有已完成交易，
-只有新用户才会踩到。修复见第 4 节 D5。
+其中“新卖家统计”一开始是失败的：\code{seller\_summary} 用 \code{amount / finished} 算平均
+客单价，新用户 \code{finished == 0}，抛 \code{DivisionUndefined}。演示数据里的卖家有成交，
+所以单元测试和命令行都没碰到。修复见第 4 节 D5。
 
 \subsection{模糊测试}
 
-任务书推荐 afl++，但它需要 Linux 与编译器插桩；Atheris 依赖 libFuzzer 与 clang，在 Windows
-上装不起来。本机 WSL 又被策略禁用，因此改用 hypothesis 做基于属性的模糊测试：由框架生成
-随机输入，失败时自动最小化并保存复现用例，对函数入口而言与黑盒模糊测试等价。
+afl++ 需要 Linux 与编译器插桩，Atheris 依赖 libFuzzer 与 clang，本机都装不起来，改用
+hypothesis 6.170.33 做基于属性的模糊测试：框架生成随机输入，失败时自动最小化并保存复现
+用例，对函数入口而言与黑盒模糊测试等价。
 
-共 6 个测试函数，每个跑 100--300 次随机输入（\code{test/fuzz/test\_robustness.py}），
-覆盖 \code{normalize\_price}、\code{search}、\code{parse\_status}、\code{Store.load}。
-找到两个能产生崩溃的用例（\tabref{tab:fuzz}）。
+6 个测试函数、每个 100--300 次输入（\code{test/fuzz/test\_robustness.py}），覆盖
+\code{normalize\_price}、\code{search}、\code{parse\_status} 与 \code{Store} 的加载。
+撞出两个崩溃用例（\tabref{tab:fuzz}）。
 
 \begin{table}[htbp]
 \centering
 \caption{模糊测试产生的崩溃用例}\label{tab:fuzz}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}L{0.9cm}L{2.8cm}L{3.6cm}L{2.6cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{0.9cm}L{3.0cm}L{3.2cm}L{2.7cm}Y@{}}
 \toprule
 编号 & 最小化输入 & 异常 & 位置 & 原因 \\
 \midrule
@@ -97,25 +100,28 @@ F2 & 文件内容 \code{0} & \code{AttributeError} & \code{storage.py}\allowbrea
 \end{tabularx}
 \end{table}
 
-F1 的路径是：\code{Decimal} 能解析 27 位数字，\code{is\_finite()} 也通过，到
-\code{quantize()} 时超出上下文精度，抛未捕获的 \code{InvalidOperation}。
-F2 是数据库文件损坏成 JSON 标量时，\code{payload.get()} 直接崩，而不是给出"文件格式不正确"
-的提示。
+F1 的路径是：\code{Decimal} 能解析 27 位数字，\code{is\_finite()} 也通过，到 \code{quantize()}
+超出上下文精度，抛未捕获的 \code{InvalidOperation}。F2 是数据文件损坏成 JSON 标量时，
+\code{payload.get()} 直接崩，而不是提示“文件格式不正确”。
 
-另外用一条针对性用例验证了 D4 的资源泄漏：Windows 下未关闭的文件句柄会让 \code{unlink}
-失败，构造一个版本号不匹配的快照文件后删除它，修复前抛 \code{PermissionError}，修复后通过。
+另有一条用例验证 D4：构造版本号不匹配的快照文件再删除，修复前因句柄未关在 Windows 下抛
+\code{PermissionError}，修复后通过。
 
 \subsection{持续集成}
 
-工作流文件在仓库根目录 \code{.github/workflows/ci.yml}，推送到 \code{main} 或发起 Pull
-Request 时触发（\figref{fig:ci}）。共五个步骤：检出代码、安装 Python 3.13、安装依赖、
-Pylint 门禁（\code{{-}{-}fail-under=10}）、跑项目原有 73 个用例与实验四新增 35 个用例。
+工作流在仓库根目录 \code{.github/workflows/ci.yml}，推送到 \code{main} 或发起 Pull Request
+时触发，完整内容如下。
+
+\lstinputlisting[basicstyle=\ttfamily\scriptsize,frame=single]{ci.yml}
+
+五个步骤：检出代码、安装 Python 3.13、安装依赖、Pylint 门禁（\code{--fail-under=10}）、
+跑项目原有 73 个用例与实验四 35 个用例。
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.86\textwidth]{ci.png}
-\caption{GitHub Actions 运行结果（工作流 Python Project CI，push 触发，Success）}\label{fig:ci}
+\includegraphics[width=\textwidth]{ci.png}
+\caption{GitHub Actions 运行结果（Python Project CI，push 触发，Success）}\label{fig:ci}
 \end{figure}
 
-推送后 44 秒完成，各步骤结论为 success。截图取的是运行概要页（未登录状态下列表只展示到
-job 级），步骤级结果另存于 \code{test/ci/ci\_run.md}，与截图一致。
+推送后 38 秒完成，全部步骤结论为 success。截图取自公开访问页面，只展示到 job 级；步骤级结论
+从 Actions API 导出，存于 \code{test/ci/ci\_run.md}，与截图一致。

@@ -1,22 +1,22 @@
 \section{实验概况}
 
-分析对象是实验三实现的校园二手交易系统：Python 3.13，22 个源文件 3311 行（有效 2761 行），
-8 个测试文件 73 个用例。系统采用五层结构，服务层承担全部业务规则，界面为命令行菜单。
+分析对象是实验三的校园二手交易系统 campustrade：Python 3.13，22 个源文件 3311 行（有效 2761 行），
+8 个测试文件 73 个用例；五层结构，命令行界面。
 
-实验流程分四步：先在项目副本中植入 5 个已知类型的缺陷，作为检验工具能力的标尺；再用
-三种工具做软件分析；然后从单元、集成、模糊三个层面做测试；最后修复检测出的缺陷并做回归。
+流程分四步：在项目副本中植入 5 个已知类型的缺陷作为标尺，用三种工具做静态分析，从单元、集成、
+模糊三个层面测试，最后修复缺陷并回归。
 
 \begin{table}[htbp]
 \centering
 \caption{工具与环境}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}L{3.2cm}L{2.2cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm}L{2.8cm}Y@{}}
 \toprule
 用途 & 工具 & 版本 / 说明 \\
 \midrule
 静态检查 & Pylint & 4.1.3，PEP 8，行宽 79 \\
-安全分析 & Bandit & 1.9.4，CWE 类安全缺陷 \\
-类型检查 & mypy & 2.4.1，替代形式化工具（见 2.1） \\
+安全分析 & Bandit & 1.9.4，按 CWE 分类 \\
+类型检查 & mypy & 2.4.1，替代形式化工具 \\
 大模型分析 & DeepSeek-V3 & 对话式代码审计，两轮输入 \\
 单元与集成测试 & pytest & 9.2.0 \\
 覆盖率 & coverage.py & 7.18.0，行覆盖 \\
@@ -26,37 +26,33 @@
 \end{tabularx}
 \end{table}
 
-运行环境为 Windows 11 + Python 3.13.14，仅标准库运行。需要说明的是，任务书建议的形式化
-工具 ESBMC 需要 Linux 下源码构建，本机 WSL 受策略限制无法启用，这一项在 2.1 节换成
-mypy 并补充 Bandit。
+运行环境为 Windows 11 + Python 3.13.14，程序只用标准库。任务书推荐的形式化工具 ESBMC 依赖
+LLVM 与 Linux 构建链，本机无法部署，改用 mypy 做类型层面的静态推演，安全部分另加 Bandit。
 
 \section{软件分析}
 
-\subsection{工具选择与配置}
+\subsection{工具与配置}
 
-三种工具按"静态—安全—类型"分工，各自扫描全部 22 个源文件。
+三个工具按静态—安全—类型分工，各自扫描全部 22 个源文件。
 
-\textbf{Pylint} 的配置沿用项目里的 \code{pylintrc}：行宽 79、参数上限 6、属性上限 14，
-只关闭 \code{duplicate-code}、\code{too-few-public-methods}、\code{too-many-lines} 三项
-与作业场景无关的检查。运行 \code{python -m pylint campustrade run.py}。
+Pylint 沿用项目里的 \code{pylintrc}：行宽 79、参数上限 6、属性上限 14，只关闭
+\code{duplicate-code}、\code{too-few-public-methods}、\code{too-many-lines} 三项与分析目标
+无关的检查，运行 \code{python -m pylint campustrade run.py}。
 
-\textbf{Bandit} 用默认规则集，运行 \code{python -m bandit -r campustrade run.py}，
-输出 JSON 便于逐条核对。它按 CWE 分类报告，覆盖硬编码凭据、命令注入、弱随机数等模式。
+Bandit 用默认规则集，运行 \code{python -m bandit -r campustrade run.py -f json}，输出 JSON
+便于逐条核对，覆盖硬编码凭据、命令注入、弱随机数等模式。
 
-\textbf{mypy} 用严格模式（\code{--strict} 之外只放开第三方库缺失），主要看 \code{Optional}
-未判空（\code{union-attr}）与参数类型不兼容（\code{arg-type}）。选它是替代形式化工具的
-结果：ESBMC 虽然宣称支持 Python，但需要 LLVM 与 Linux 构建链，本机无法部署；mypy 做的是
-类型层面的静态推演，能检出"可能为 None 却直接取属性"这类与形式化验证相近的性质，作为
-替代方案更可行。
+mypy 用 \code{--strict}，重点看 \code{union-attr}（可能为 None 却直接取属性）与
+\code{arg-type}。它的类型推演能判出“空值是否可达”，与形式化验证关注的性质相近。
 
-\textbf{大模型}做语义审计，分两轮：第一轮只给目录结构与函数签名，让它列出高风险模块；
-第二轮按它点名要求，分四次输入 \code{shell.py}、\code{stats.py}、\code{storage.py}、
-\code{security.py} 的完整代码，要求每条结论给出文件行号、CWE 编号、触发条件和能证明问题
-的代码原文。完整 prompt 与返回记录见 \code{analyze/LLM/analysis.md}。
+大模型用 DeepSeek-V3，分两轮：第一轮只给目录结构与函数签名，让它列出高风险模块、点名需要
+哪些文件；第二轮分四次输入 \code{shell.py}、\code{stats.py}、\code{storage.py}、
+\code{security.py} 的完整代码，要求每条结论给出文件行号、CWE 编号、触发条件和能证明问题的
+代码原文。prompt 与返回记录见 \code{analyze/LLM/analysis.md}。
 
 \subsection{植入的缺陷}
 
-为检验工具能力，在项目副本中主动植入 5 个缺陷，覆盖安全、资源、类型、运行时四类
+为检验工具能力，在项目副本中植入 5 个缺陷，覆盖安全、资源、类型、运行时四类
 （\tabref{tab:inject}）。它们都混在正常代码里，不是孤立的一行标记。
 
 \begin{table}[htbp]
@@ -79,8 +75,7 @@ D5 & CWE-369 & 除零 & \code{stats.py}\allowbreak\code{:54} & 新增平均客�
 \subsection{检测结果}
 
 三个工具各跑一遍，逐条核对后分成真阳性（缺陷确实存在）与误报（缺陷不存在或运行无害），
-分别记录在 \code{analyze/<工具>/true\_positive.json} 与 \code{false\_positive.json} 中。
-按任务书要求每个工具最多列 5 条。
+分别记在 \code{analyze/<工具>/} 下的 \code{true\_positive.json} 与 \code{false\_positive.json}。
 
 \begin{table}[htbp]
 \centering
@@ -98,24 +93,21 @@ mypy & 9 & 5 & 4 & D3 空值、\code{demo.py} 四处未判空 & 44\% \\
 \end{tabularx}
 \end{table}
 
-\textbf{Pylint} 只报两条，但都是真的。\code{R1732} 指出 \code{open()} 没有用 \code{with}，
-\code{W0123} 指出 \code{eval} 的使用。它的强项在资源与写法，对安全语义不敏感，D1 硬编码
-口令它完全没提。
+Pylint 只报两条，都是真的：\code{R1732} 指出 \code{open()} 没配 \code{with}，\code{W0123}
+指出 \code{eval}。它对安全语义不敏感，D1 完全没提。
 
-\textbf{Bandit} 报 6 条，3 条是真的。\code{B307} 命中 \code{eval}，\code{B105} 命中
-\code{security.py} 的口令常量与 \code{seed.py} 的演示口令。3 条误报全部来自
-\code{self.\_token = ""}：Bandit 按变量名匹配，看到 \code{token} 就当成密码变量，
-而这里只是会话令牌的清空操作。
+Bandit 报 6 条，3 条属实。\code{B307} 命中 \code{eval}，\code{B105} 命中 \code{security.py}
+的口令常量与 \code{seed.py} 的演示口令。3 条误报都是 \code{self.\_token = ""}：它按变量名
+匹配，见到 \code{token} 就当成密码，实际只是清空会话令牌。
 
-\textbf{mypy} 报 9 条，5 条属实。除 D3 外，还查出 \code{demo.py} 中 \code{revision} 与
-\code{reservation} 可能为 \code{None} 却直接取属性——这是实验三遗留的隐患，我此前没注意到。
-4 条误报集中在 \code{render\_table} 的参数类型上：形参标注 \code{list[list[object]]}，实参是
-\code{list[list[int | str]]}，运行时函数内部统一 \code{str()} 化，不会出问题。
+mypy 报 9 条，5 条属实。除 D3 外，还查出 \code{demo.py} 里 \code{revision} 与
+\code{reservation} 可能为 \code{None} 却直接取属性。4 条误报集中在 \code{render\_table}：
+形参标注 \code{list[list[object]]}，实参是 \code{list[list[int | str]]}，函数内部统一
+\code{str()} 化，运行无害。
 
-\textbf{大模型}报了 7 条，5 条属实，把植入的 5 个缺陷全部找了出来，还正确说出 D3 需要特定
-数据才触发。2 条误报一是有意思的错误：它认为价格输入走 \code{eval} 后负数会绕过校验，
-实际 \code{normalize\_price} 对 \code{amount <= 0} 直接抛 \code{ValidationError}；二是担心
-\code{Store} 的锁嵌套会死锁，而全项目只有一把 \code{RLock}，可重入且无交叉等待。
+大模型报 7 条，5 条属实，5 个植入缺陷全部命中。2 条误报：一是认为 \code{eval} 后负数会绕过
+价格校验，实际 \code{normalize\_price} 对 \code{amount <= 0} 直接抛 \code{ValidationError}；
+二是担心 \code{Store} 的锁嵌套死锁，而全项目只有一把 \code{RLock}，可重入且无交叉等待。
 
 \subsection{工具能力对比}
 
@@ -128,7 +120,7 @@ mypy & 9 & 5 & 4 & D3 空值、\code{demo.py} 四处未判空 & 44\% \\
 缺陷类型 & Pylint & Bandit & mypy & 大模型 & 说明 \\
 \midrule
 硬编码凭据 & -- & 命中 & -- & 命中 & 需安全规则或语义理解 \\
-命令注入 & 命中 & 命中 & -- & 命中 & 三者都能识别 \code{eval} \\
+命令注入 & 命中 & 命中 & -- & 命中 & 都能识别 \code{eval} \\
 空值解引用 & -- & -- & 命中 & 命中 & 需类型信息或数据流分析 \\
 资源泄漏 & 命中 & -- & -- & 命中 & AST 层面的配对检查 \\
 除零 & -- & -- & -- & 命中 & 需数值语义，静态工具都不做 \\
@@ -136,11 +128,9 @@ mypy & 9 & 5 & 4 & D3 空值、\code{demo.py} 四处未判空 & 44\% \\
 \end{tabularx}
 \end{table}
 
-\tabref{tab:matrix} 说明没有一个工具能覆盖全部类型：Pylint 管资源与写法，Bandit 管安全，
-mypy 管空值与类型，除零这类数值语义只有大模型能靠阅读代码看出来。误报的成因也不一样：
-Bandit 是变量名匹配太粗，mypy 是容器元素类型推断能力有限，大模型是缺少跨函数的数据流
-验证、容易把"看起来可能"当成"确实存在"。
+没有一个工具能覆盖全部类型：Pylint 管资源与写法，Bandit 管安全，mypy 管空值与类型，除零这类
+数值语义只有大模型能靠阅读代码看出来。误报的成因也各不相同：Bandit 是变量名匹配太粗，mypy 是
+容器元素类型推断能力有限，大模型缺少跨函数的数据流验证，容易把“看起来可能”当成“确实存在”。
 
-因此在这个项目上我会这样组合：CI 里用 Pylint 做门禁（误报低、可自动修复），Bandit 定期
-跑一次看安全面，mypy 在改动接口后跑（空值问题它最灵），大模型用于初次接触陌生模块时快速
-定位可疑点，但它报的每一条都要回去核对。
+据此推荐的组合：CI 用 Pylint 做门禁，误报低、修起来快；Bandit 定期跑，看安全面；mypy 在改接口
+后跑，空值问题它最灵；大模型用于初次接触陌生模块时定位可疑点，但它报的每一条都要回去核对。

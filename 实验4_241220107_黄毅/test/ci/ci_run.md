@@ -1,10 +1,11 @@
-# CI 运行结果
+# CI 运行记录
 
-工作流：Python Project CI
-触发：push（commit 9c7e3a9）
-运行页：https://github.com/APY-tech/Software-Engineering/actions/runs/48002876967
+工作流：Python Project CI（.github/workflows/ci.yml）
+触发：push 到 main
+提交：716a426
+运行页：https://github.com/APY-tech/Software-Engineering/actions/runs/48006265749
 
-## build-and-test — completed / success
+## 步骤结论
 
 | # | 步骤 | 结论 |
 |---|---|---|
@@ -15,6 +16,8 @@
 | 5 | Lint with pylint | success |
 | 6 | Run project unit tests | success |
 | 7 | Run analysis tests | success |
-| 13 | Post Set up Python | success |
-| 14 | Post Checkout repository | success |
-| 15 | Complete job | success |
+| 8 | Post Set up Python | success |
+| 9 | Post Checkout repository | success |
+| 10 | Complete job | success |
+
+总耗时 38 秒，job build-and-test 结论 success。
