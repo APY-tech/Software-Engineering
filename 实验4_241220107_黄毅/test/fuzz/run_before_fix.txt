@@ -1,0 +1,76 @@
+F...F.                                                                   [100%]
+================================== FAILURES ===================================
+______________ test_normalize_price_only_raises_validation_error ______________
+
+    @settings(max_examples=300, deadline=None)
+>   @given(st.text(max_size=40))
+                   ^^^
+
+test\fuzz\test_robustness.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\fuzz\test_robustness.py:34: in test_normalize_price_only_raises_validation_error
+    amount = normalize_price(text)
+             ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+value = '100000000000000000000000000'
+
+    def normalize_price(value: object) -> Decimal:
+        """把入参转成两位小数的金额，并做上下界校验。"""
+        try:
+            amount = Decimal(str(value))
+        except (InvalidOperation, ValueError) as exc:
+            raise ValidationError(f"价格格式不正确：{value!r}") from exc
+        if not amount.is_finite():
+            raise ValidationError("价格必须是有限的数字")
+>       amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       decimal.InvalidOperation: [<class 'decimal.InvalidOperation'>]
+E       Failing test case: test_normalize_price_only_raises_validation_error(
+E           text='100000000000000000000000000',
+E       )
+
+project\campustrade\models.py:322: InvalidOperation
+___________________ test_store_load_rejects_corrupt_payload ___________________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x0000000004BDC510>, _basetemp=WindowsPath('C:/Users/15736/AppData/Local/Temp/pytest-of-15736/pytest-5'), _retention_count=3, _retention_policy='all')
+
+    @settings(max_examples=100, deadline=None)
+>   @given(st.text(max_size=200))
+                   ^^^^^^^^^^^^^^^
+
+test\fuzz\test_robustness.py:81: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+test\fuzz\test_robustness.py:87: in test_store_load_rejects_corrupt_payload
+    Store(path)          # 构造函数里就会加载
+    ^^^^^^^^^^^
+project\campustrade\storage.py:213: in __init__
+    self.load()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <campustrade.storage.Store object at 0x00000000051B1910>
+
+    def load(self) -> None:
+        """从磁盘读取快照。文件损坏时抛 ValueError，由调用方决定如何处理。"""
+        if self._path is None or not self._path.exists():
+            return
+        with self._lock:
+            handle = open(self._path, encoding="utf-8")
+            payload = json.loads(handle.read())
+>           if payload.get("version") != _JSON_VERSION:
+               ^^^^^^^^^^^
+E           AttributeError: 'int' object has no attribute 'get'
+E           Failing test case: test_store_load_rejects_corrupt_payload(
+E               tmp_path_factory=TempPathFactory(_given_basetemp=None,
+E                _trace=<pluggy._tracing.TagTracerSub object at 0x0000000004BDC510>,
+E                _basetemp=WindowsPath('C:/Users/15736/AppData/Local/Temp/pytest-of-15736/pytest-5'),
+E                _retention_count=3,
+E                _retention_policy='all'),
+E               payload='0',
+E           )
+
+project\campustrade\storage.py:246: AttributeError
+=========================== short test summary info ===========================
+FAILED test/fuzz/test_robustness.py::test_normalize_price_only_raises_validation_error
+FAILED test/fuzz/test_robustness.py::test_store_load_rejects_corrupt_payload
+2 failed, 4 passed in 3.88s

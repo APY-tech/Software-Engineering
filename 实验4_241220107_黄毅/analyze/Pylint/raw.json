@@ -1,0 +1,28 @@
+[
+    {
+        "type": "refactor",
+        "module": "campustrade.storage",
+        "obj": "Store.load",
+        "line": 244,
+        "column": 21,
+        "endLine": 244,
+        "endColumn": 55,
+        "path": "campustrade\\storage.py",
+        "symbol": "consider-using-with",
+        "message": "Consider using 'with' for resource-allocating operations",
+        "message-id": "R1732"
+    },
+    {
+        "type": "warning",
+        "module": "campustrade.cli.shell",
+        "obj": "Shell._ask_price",
+        "line": 170,
+        "column": 39,
+        "endLine": 170,
+        "endColumn": 48,
+        "path": "campustrade\\cli\\shell.py",
+        "symbol": "eval-used",
+        "message": "Use of eval",
+        "message-id": "W0123"
+    }
+]

@@ -1,0 +1,18 @@
+{
+    "1": {
+        "CWE": "CWE-20",
+        "name": "NegativePriceBypass",
+        "File": "campustrade/cli/shell.py",
+        "Line": "168",
+        "At": "if raw and any(op in raw for op in \"+-*/\"):",
+        "reason": "模型认为负数会绕过校验；normalize_price 对 amount <= 0 抛 ValidationError，不成立"
+    },
+    "2": {
+        "CWE": "CWE-833",
+        "name": "DeadlockRisk",
+        "File": "campustrade/storage.py",
+        "Line": "216",
+        "At": "return self._lock",
+        "reason": "模型担心嵌套加锁死锁；全项目单把 RLock，可重入且无交叉等待，不会死锁"
+    }
+}

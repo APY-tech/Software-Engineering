@@ -1,0 +1,26 @@
+{
+    "1": {
+        "CWE": "CWE-798",
+        "name": "B105_hardcoded_password_string",
+        "File": "campustrade/cli/shell.py",
+        "Line": "41",
+        "At": "self._token = \"\"",
+        "reason": "变量名含 token，bandit 按变量名匹配密码，实际是会话令牌的清空操作"
+    },
+    "2": {
+        "CWE": "CWE-798",
+        "name": "B105_hardcoded_password_string",
+        "File": "campustrade/cli/shell.py",
+        "Line": "149",
+        "At": "self._token = \"\"",
+        "reason": "同上，登录失败时清空令牌"
+    },
+    "3": {
+        "CWE": "CWE-798",
+        "name": "B105_hardcoded_password_string",
+        "File": "campustrade/cli/shell.py",
+        "Line": "255",
+        "At": "self._token = \"\"",
+        "reason": "同上，退出登录时清空令牌"
+    }
+}

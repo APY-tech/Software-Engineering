@@ -1,0 +1,16 @@
+{
+    "1": {
+        "CWE": "CWE-404",
+        "name": "R1732_consider_using_with",
+        "File": "campustrade/storage.py",
+        "Line": "244",
+        "At": "handle = open(self._path, encoding=\"utf-8\")"
+    },
+    "2": {
+        "CWE": "CWE-95",
+        "name": "W0123_eval_used",
+        "File": "campustrade/cli/shell.py",
+        "Line": "170",
+        "At": "return normalize_price(str(eval(raw)))"
+    }
+}

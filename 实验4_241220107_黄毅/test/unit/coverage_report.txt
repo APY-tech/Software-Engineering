@@ -1,0 +1,30 @@
+Name                                   Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------
+project\campustrade\services\item.py     241    101    58%   42, 50, 65-78, 82-93, 129-166, 173, 176, 191, 209-221, 229-236, 240-244, 270, 282-305, 334, 349, 351, 359, 361, 364, 366, 369, 373, 381, 383, 385
+--------------------------------------------------------------------
+TOTAL                                    241    101    58%
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+project\campustrade\__init__.py                  4      0   100%
+project\campustrade\cli\__init__.py              3      3     0%   3-7
+project\campustrade\cli\shell.py               301    301     0%   8-533
+project\campustrade\cli\tables.py               35     35     0%   7-65
+project\campustrade\context.py                  35      1    97%   40
+project\campustrade\demo.py                    196    196     0%   9-342
+project\campustrade\errors.py                   23      3    87%   27-29
+project\campustrade\models.py                  202      9    96%   160, 183, 223, 243, 318-319, 321, 324, 326
+project\campustrade\security.py                 26      3    88%   35, 39-40
+project\campustrade\seed.py                     38     12    68%   52-73
+project\campustrade\services\__init__.py         0      0   100%
+project\campustrade\services\audit.py           94     52    45%   40-50, 68-71, 93-121, 125-131, 136-143, 148
+project\campustrade\services\auth.py           114     44    61%   43, 52-63, 69, 81-83, 85-88, 102-108, 113, 116, 118-119, 122, 127-137, 141, 161, 167, 170, 173
+project\campustrade\services\base.py            19      1    95%   42
+project\campustrade\services\item.py           241    101    58%   42, 50, 65-78, 82-93, 129-166, 173, 176, 191, 209-221, 229-236, 240-244, 270, 282-305, 334, 349, 351, 359, 361, 364, 366, 369, 373, 381, 383, 385
+project\campustrade\services\journal.py         46     26    43%   54-68, 86-92, 96-101
+project\campustrade\services\moderation.py      68     48    29%   38-66, 70-75, 80-105, 109-111, 114
+project\campustrade\services\stats.py           47     34    28%   28-49, 64-71, 94-95, 100-106
+project\campustrade\services\trade.py          164    137    16%   35-73, 77-95, 99-119, 123-132, 138-154, 159-172, 180-194, 198-202, 210-225, 229-231, 234, 239-245, 248-253
+project\campustrade\state.py                    39     17    56%   55, 71-79, 103, 108, 113, 118-121
+project\campustrade\storage.py                 160     72    55%   38, 43-51, 56-71, 76, 84-89, 111, 114, 125, 134, 147, 153, 156, 159, 163, 170-178, 213, 218, 224-237, 241-252, 256-258, 262
+--------------------------------------------------------------------------
+TOTAL                                         1855   1095    41%

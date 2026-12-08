@@ -22,3 +22,10 @@ src/report3/*.log
 src/report3/*.out
 src/report3/*.toc
 src/report3/main.pdf
+
+# 实验四运行时数据与测试缓存
+实验4_241220107_黄毅/project/data/
+实验4_241220107_黄毅/.hypothesis/
+实验4_241220107_黄毅/.coverage
+实验4_241220107_黄毅/coverage.json
+实验4_241220107_黄毅/test/**/__pycache__/

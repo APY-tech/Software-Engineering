@@ -1,0 +1,37 @@
+{
+    "1": {
+        "CWE": "CWE-476",
+        "name": "union-attr",
+        "File": "campustrade/services/stats.py",
+        "Line": "48",
+        "At": "amount += item.price"
+    },
+    "2": {
+        "CWE": "CWE-476",
+        "name": "union-attr",
+        "File": "campustrade/demo.py",
+        "Line": "238",
+        "At": "f\"新内容暂存于待审记录 #{revision.revision_id}，\""
+    },
+    "3": {
+        "CWE": "CWE-476",
+        "name": "union-attr",
+        "File": "campustrade/demo.py",
+        "Line": "239",
+        "At": "f\"提交时间 {revision.submit_at.strftime('%H:%M:%S')}\")"
+    },
+    "4": {
+        "CWE": "CWE-476",
+        "name": "union-attr",
+        "File": "campustrade/demo.py",
+        "Line": "322",
+        "At": "reservation.confirm_at = datetime.now() - timedelta(days=8)"
+    },
+    "5": {
+        "CWE": "CWE-704",
+        "name": "arg-type",
+        "File": "campustrade/demo.py",
+        "Line": "323",
+        "At": "app.store.reservations.update(reservation)"
+    }
+}

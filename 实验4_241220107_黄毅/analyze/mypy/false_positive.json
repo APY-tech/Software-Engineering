@@ -1,0 +1,34 @@
+{
+    "1": {
+        "CWE": "CWE-704",
+        "name": "arg-type",
+        "File": "campustrade/cli/tables.py",
+        "Line": "50",
+        "At": "display_width(row[index])",
+        "reason": "rows 标注为 list[list[object]]，各调用处实际只传 str；工具无法跨函数推断元素类型"
+    },
+    "2": {
+        "CWE": "CWE-704",
+        "name": "arg-type",
+        "File": "campustrade/cli/shell.py",
+        "Line": "401",
+        "At": "self._print(render_table([\"编号\", \"类型\", \"内容\", \"状态\"], table,",
+        "reason": "render_table 形参标注 list[list[object]]，实参为 list[list[int | str]]，运行时会统一 str 化，无害"
+    },
+    "3": {
+        "CWE": "CWE-704",
+        "name": "arg-type",
+        "File": "campustrade/cli/shell.py",
+        "Line": "431",
+        "At": "self._print(render_table([\"编号\", \"商品\", \"类型\", \"状态\", \"时间\"], table,",
+        "reason": "同 401 行，形参标注过宽导致的不兼容报告"
+    },
+    "4": {
+        "CWE": "CWE-704",
+        "name": "arg-type",
+        "File": "campustrade/cli/shell.py",
+        "Line": "499",
+        "At": "self._print(render_table([\"编号\", \"操作人\", \"动作\", \"时间\"], table,",
+        "reason": "同 401 行"
+    }
+}

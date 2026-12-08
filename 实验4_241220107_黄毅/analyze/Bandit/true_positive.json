@@ -1,0 +1,23 @@
+{
+    "1": {
+        "CWE": "CWE-95",
+        "name": "B307_blacklist_eval",
+        "File": "campustrade/cli/shell.py",
+        "Line": "170",
+        "At": "return normalize_price(str(eval(raw)))"
+    },
+    "2": {
+        "CWE": "CWE-798",
+        "name": "B105_hardcoded_password_string",
+        "File": "campustrade/security.py",
+        "Line": "20",
+        "At": "DEFAULT_ADMIN_PASSWORD = \"Admin@2026\""
+    },
+    "3": {
+        "CWE": "CWE-798",
+        "name": "B105_hardcoded_password_string",
+        "File": "campustrade/seed.py",
+        "Line": "18",
+        "At": "DEMO_PASSWORD = \"Campus#2026\""
+    }
+}

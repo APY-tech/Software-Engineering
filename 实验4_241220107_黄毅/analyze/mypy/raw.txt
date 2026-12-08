@@ -1,0 +1,10 @@
+campustrade\cli\tables.py:50: error: Argument 1 to "display_width" has incompatible type "object"; expected "str"  [arg-type]
+campustrade\services\stats.py:48: error: Item "None" of "Item | None" has no attribute "price"  [union-attr]
+campustrade\demo.py:238: error: Item "None" of "ItemRevision | None" has no attribute "revision_id"  [union-attr]
+campustrade\demo.py:239: error: Item "None" of "ItemRevision | None" has no attribute "submit_at"  [union-attr]
+campustrade\demo.py:322: error: Item "None" of "Reservation | None" has no attribute "confirm_at"  [union-attr]
+campustrade\demo.py:323: error: Argument 1 to "update" of "Table" has incompatible type "Reservation | None"; expected "Reservation"  [arg-type]
+campustrade\cli\shell.py:401: error: Argument 2 to "render_table" has incompatible type "list[list[int | str]]"; expected "list[list[object]]"  [arg-type]
+campustrade\cli\shell.py:431: error: Argument 2 to "render_table" has incompatible type "list[list[int | str]]"; expected "list[list[object]]"  [arg-type]
+campustrade\cli\shell.py:499: error: Argument 2 to "render_table" has incompatible type "list[list[int | str]]"; expected "list[list[object]]"  [arg-type]
+Found 9 errors in 4 files (checked 22 source files)

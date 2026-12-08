@@ -1,0 +1,106 @@
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/cli/shell.py project/campustrade/cli/shell.py
+--- test/fix/before_fix_snapshot/cli/shell.py	2026-12-08 14:19:48.473203000 +0800
++++ project/campustrade/cli/shell.py	2026-12-08 14:19:56.197169500 +0800
+@@ -165,9 +165,6 @@
+ 
+     def _ask_price(self, label: str) -> Decimal | None:
+         raw = self._ask(label)
+-        if raw and any(op in raw for op in "+-*/"):
+-            # 允许直接输入 12*2 这类算式，省得自己算
+-            return normalize_price(str(eval(raw)))
+         return normalize_price(raw) if raw else None
+ 
+     def _ask_datetime(self, label: str) -> datetime | None:
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/demo.py project/campustrade/demo.py
+--- test/fix/before_fix_snapshot/demo.py	2026-12-08 14:19:48.531267700 +0800
++++ project/campustrade/demo.py	2026-12-08 14:23:35.027894800 +0800
+@@ -235,6 +235,8 @@
+     _ok(out, f"修改已发布商品后，前台仍显示《{shown.title}》/"
+              f"{shown.price} 元，状态 {status_text(shown.status)}")
+     revision = app.items.revision_of(item.item_id)
++    if revision is None:
++        raise RuntimeError("修改后应生成待审记录")
+     _ok(out, f"新内容暂存于待审记录 #{revision.revision_id}，"
+              f"提交时间 {revision.submit_at.strftime('%H:%M:%S')}")
+     pending = [row.item_id for row in app.audit.pending(data.admin_token)]
+@@ -319,6 +321,8 @@
+     app.trade.confirm(data.seller_token, item.item_id)
+     reservation = app.store.reservations.first(
+         lambda row: row.item_id == item.item_id)
++    if reservation is None:
++        raise RuntimeError("确认后应存在预约记录")
+     reservation.confirm_at = datetime.now() - timedelta(days=8)
+     app.store.reservations.update(reservation)
+     _ok(out, "把确认时间回拨 8 天，模拟时间流逝")
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/models.py project/campustrade/models.py
+--- test/fix/before_fix_snapshot/models.py	2026-12-08 14:19:48.458523400 +0800
++++ project/campustrade/models.py	2026-12-08 14:20:07.937212600 +0800
+@@ -319,9 +319,12 @@
+         raise ValidationError(f"价格格式不正确：{value!r}") from exc
+     if not amount.is_finite():
+         raise ValidationError("价格必须是有限的数字")
+-    amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+-    if amount <= 0:
+-        raise ValidationError("价格必须大于 0")
+     if amount > MAX_PRICE:
+         raise ValidationError(f"价格不能超过 {MAX_PRICE}")
++    try:
++        amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
++    except InvalidOperation as exc:
++        raise ValidationError(f"价格超出可表示范围：{value!r}") from exc
++    if amount <= 0:
++        raise ValidationError("价格必须大于 0")
+     return amount
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/security.py project/campustrade/security.py
+--- test/fix/before_fix_snapshot/security.py	2026-12-08 14:19:48.454070200 +0800
++++ project/campustrade/security.py	2026-12-08 14:19:52.217869700 +0800
+@@ -16,9 +16,6 @@
+ _SALT_BYTES = 16
+ _TOKEN_BYTES = 24
+ 
+-# 初始化演示数据时用的管理员口令，方便本地反复重建
+-DEFAULT_ADMIN_PASSWORD = "Admin@2026"
+-
+ 
+ def hash_password(password: str) -> str:
+     """生成口令的密文，格式为 ``算法$轮数$盐$散列``。"""
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/services/stats.py project/campustrade/services/stats.py
+--- test/fix/before_fix_snapshot/services/stats.py	2026-12-08 14:19:48.513856800 +0800
++++ project/campustrade/services/stats.py	2026-12-08 14:20:00.061025500 +0800
+@@ -45,13 +45,15 @@
+                 continue
+             finished += 1
+             item = self._store.items.get(row.item_id)
+-            amount += item.price
++            if item is not None:
++                amount += item.price
++        average = amount / finished if finished else Decimal("0.00")
+         return {
+             "item_published": published,
+             "item_reserved": reserved,
+             "item_finished": finished,
+             "trade_amount": amount,
+-            "avg_amount": amount / finished,
++            "avg_amount": average,
+         }
+ 
+     def site_summary(
+diff -u -r '--exclude=__pycache__' test/fix/before_fix_snapshot/storage.py project/campustrade/storage.py
+--- test/fix/before_fix_snapshot/storage.py	2026-12-08 14:19:48.517803600 +0800
++++ project/campustrade/storage.py	2026-12-08 14:20:03.758107500 +0800
+@@ -241,11 +241,12 @@
+         if self._path is None or not self._path.exists():
+             return
+         with self._lock:
+-            handle = open(self._path, encoding="utf-8")
+-            payload = json.loads(handle.read())
++            with open(self._path, encoding="utf-8") as handle:
++                payload = json.loads(handle.read())
++            if not isinstance(payload, dict):
++                raise ValueError("数据文件格式不正确，应为 JSON 对象")
+             if payload.get("version") != _JSON_VERSION:
+                 raise ValueError("数据文件版本不匹配")
+-            handle.close()
+             tables = payload.get("tables", {})
+             for name, table in self._tables.items():
+                 if name in tables:
