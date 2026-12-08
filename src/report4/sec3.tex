@@ -1,0 +1,112 @@
+\section{缺陷修复}
+
+\subsection{修复清单}
+
+分析与测试共确认 7 个真实缺陷，全部修复（\tabref{tab:fix}）。修复前的代码快照与
+逐行 diff 保存在 \code{test/fix/diff.txt}。
+
+\begin{table}[htbp]
+\centering
+\caption{缺陷与修复方式}\label{tab:fix}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{0.8cm}L{2.4cm}L{2.4cm}YL{2.2cm}@{}}
+\toprule
+编号 & 缺陷 & 位置 & 修复 & 发现方式 \\
+\midrule
+D1 & 硬编码口令 & \code{security.py}\allowbreak\code{:20} & 删除该常量，初始化口令统一由 \code{seed.py} 的演示变量提供 & Bandit、大模型 \\
+D2 & 命令注入 & \code{shell.py}\allowbreak\code{:170} & 去掉算式分支，价格只走 \code{normalize\_price} & Pylint、Bandit、大模型 \\
+D3 & 空值解引用 & \code{stats.py}\allowbreak\code{:48} & 恢复 \code{if item is not None} 判空 & mypy、大模型 \\
+D4 & 句柄泄漏 & \code{storage.py}\allowbreak\code{:244} & 改用 \code{with open(...)} & Pylint、模糊测试 \\
+D5 & 除零 & \code{stats.py}\allowbreak\code{:54} & \code{finished} 为 0 时均值取 0 & 集成测试、大模型 \\
+F1 & 数值溢出崩溃 & \code{models.py}\allowbreak\code{:322} & 先比上限再 \code{quantize}，并捕获 \code{InvalidOperation} & 模糊测试 \\
+F2 & 损坏文件崩溃 & \code{storage.py}\allowbreak\code{:246} & 校验 \code{payload} 是 dict，否则抛 \code{ValueError} & 模糊测试 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+此外修了 \code{demo.py} 中四处 mypy 报告的空值隐患（\code{revision}、\code{reservation}
+未判空直接取属性），改为提前抛 \code{RuntimeError}。
+
+\subsection{典型修复}
+
+\textbf{命令注入（D2）。}原实现为方便输入算式，把用户输入交给 \code{eval}：
+
+\begin{lstlisting}
+# 修复前
+if raw and any(op in raw for op in "+-*/"):
+    return normalize_price(str(eval(raw)))
+# 修复后：删除该分支，直接交给校验函数
+return normalize_price(raw) if raw else None
+\end{lstlisting}
+
+\textbf{除零（D5）。}平均客单价在无成交时为 0/0：
+
+\begin{lstlisting}
+# 修复前
+"avg_amount": amount / finished,
+# 修复后
+average = amount / finished if finished else Decimal("0.00")
+"avg_amount": average,
+\end{lstlisting}
+
+\textbf{句柄与损坏文件（D4、F2）。}原实现 \code{open} 后不用 \code{with}，版本号不匹配时
+提前 \code{raise}，句柄留在打开状态；同时假定文件内容一定是 JSON 对象：
+
+\begin{lstlisting}
+# 修复前
+handle = open(self._path, encoding="utf-8")
+payload = json.loads(handle.read())
+if payload.get("version") != _JSON_VERSION:
+    raise ValueError("数据文件版本不匹配")
+handle.close()
+
+# 修复后
+with open(self._path, encoding="utf-8") as handle:
+    payload = json.loads(handle.read())
+if not isinstance(payload, dict):
+    raise ValueError("数据文件格式不正确，应为 JSON 对象")
+if payload.get("version") != _JSON_VERSION:
+    raise ValueError("数据文件版本不匹配")
+\end{lstlisting}
+
+\textbf{数值溢出（F1）。}原顺序是先 \code{quantize} 再比上限，超精度时在 \code{quantize}
+就炸了。改为先比上限，并捕获异常兜底：
+
+\begin{lstlisting}
+# 修复后
+if not amount.is_finite():
+    raise ValidationError("价格必须是有限的数字")
+if amount > MAX_PRICE:
+    raise ValidationError(f"价格不能超过 {MAX_PRICE}")
+try:
+    amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+except InvalidOperation as exc:
+    raise ValidationError(f"价格超出可表示范围：{value!r}") from exc
+\end{lstlisting}
+
+\subsection{回归验证}
+
+修复后重跑全部检查与测试（\tabref{tab:regress}）。
+
+\begin{table}[htbp]
+\centering
+\caption{修复前后的对比}\label{tab:regress}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}L{3.4cm}L{3.4cm}Y@{}}
+\toprule
+检查项 & 修复前 & 修复后 & 说明 \\
+\midrule
+Pylint & 9.99/10，2 条告警 & 10.00/10，0 条 & R1732、W0123 消失 \\
+Bandit & 6 条 & 4 条 & 剩余 3 条 \code{\_token} 误报 + 1 条演示口令 \\
+mypy & 9 条 & 4 条 & 剩余 4 条均为 \code{render\_table} 形参标注过宽 \\
+project 单元测试 & 72 通过 / 1 失败 & 73 通过 & 失败项正是 D5 \\
+实验四测试 & 31 通过 / 4 失败 & 35 通过 & 含单元 22、集成 7、模糊 6 \\
+端到端演示 & 通过 & 通过 & 输出无变化 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+有一处没有修：\code{seed.py}\allowbreak\code{:18} 的 \code{DEMO\_PASSWORD} 仍是字面量，Bandit 照报
+\code{B105}。它是演示数据的初始化口令，改随机值就没法在命令行演示里登录，改成环境变量
+又要在 CI 里额外配置。我判断这是可接受的低风险（仅本地演示数据，不涉及真实凭据），
+在报告里保留这条而不做"为了消警告"的改动。

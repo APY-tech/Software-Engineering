@@ -1,0 +1,78 @@
+\documentclass[11pt]{ctexart}
+
+\usepackage[a4paper,left=2.6cm,right=2.6cm,top=2.5cm,bottom=2.3cm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{img/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+\usepackage[hidelinks]{hyperref}
+
+\setmonofont{Consolas}
+\setCJKmonofont{SimSun}
+
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codeframe}{HTML}{C9D2DB}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  columns=fixed,
+  basewidth=0.5em,
+  keepspaces=true,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{codeframe},
+  backgroundcolor=\color{codebg},
+  showstringspaces=false,
+  xleftmargin=0.6em,
+  xrightmargin=0.6em,
+  aboveskip=0.5em,
+  belowskip=0.3em,
+}
+
+\linespread{1.28}
+\setlength{\parskip}{0.25em}
+\emergencystretch=3em
+\setlength{\parindent}{2em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small 软件工程 · 实验四：软件分析、测试与修复}
+\fancyhead[R]{\small 241220107 黄毅}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\tabfont}{\small}
+% 行内代码前后加零宽断点，避免长标识符把行撑出边界
+\newcommand{\code}[1]{\hspace{0pt}\texttt{#1}\hspace{0pt}}
+\newcommand{\figref}[1]{图~\ref{#1}}
+\newcommand{\tabref}[1]{表~\ref{#1}}
+
+\setcounter{secnumdepth}{2}
+\ctexset{
+  section={format=\large\heiti\bfseries, beforeskip=12pt, afterskip=8pt},
+  subsection={format=\normalsize\heiti\bfseries, beforeskip=8pt, afterskip=5pt},
+}
+
+\begin{document}
+
+\begin{center}
+{\Large\heiti 实验四：软件分析、测试与修复}\\[6pt]
+{\small 黄毅\quad 241220107\quad 计算机科学与技术}\\[2pt]
+{\small 2026 年 12 月}
+\end{center}
+
+\vspace{0.8em}
+
+\input{sec1}
+\input{sec2}
+\input{sec3}
+\input{sec4}
+
+\end{document}

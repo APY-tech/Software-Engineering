@@ -1,0 +1,113 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {
+      "id": 147261983761,
+      "run_id": 48002876967,
+      "workflow_name": "Python Project CI",
+      "head_branch": "main",
+      "run_url": "https://api.github.com/repos/APY-tech/Software-Engineering/actions/runs/48002876967",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVOIWQs8AAAAiSX-MEQ",
+      "head_sha": "9c7e3a9f0ac4bab47581992f2ee7d331cc5027eb",
+      "url": "https://api.github.com/repos/APY-tech/Software-Engineering/actions/jobs/147261983761",
+      "html_url": "https://github.com/APY-tech/Software-Engineering/actions/runs/48002876967/job/147261983761",
+      "status": "completed",
+      "conclusion": "success",
+      "created_at": "2026-12-08T06:31:03Z",
+      "started_at": "2026-12-08T06:31:06Z",
+      "completed_at": "2026-12-08T06:31:50Z",
+      "name": "build-and-test",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-12-08T06:31:06Z",
+          "completed_at": "2026-12-08T06:31:07Z"
+        },
+        {
+          "name": "Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-12-08T06:31:07Z",
+          "completed_at": "2026-12-08T06:31:09Z"
+        },
+        {
+          "name": "Set up Python",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-12-08T06:31:09Z",
+          "completed_at": "2026-12-08T06:31:09Z"
+        },
+        {
+          "name": "Install dependencies",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-12-08T06:31:09Z",
+          "completed_at": "2026-12-08T06:31:22Z"
+        },
+        {
+          "name": "Lint with pylint",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-12-08T06:31:22Z",
+          "completed_at": "2026-12-08T06:31:28Z"
+        },
+        {
+          "name": "Run project unit tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-12-08T06:31:28Z",
+          "completed_at": "2026-12-08T06:31:40Z"
+        },
+        {
+          "name": "Run analysis tests",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-12-08T06:31:40Z",
+          "completed_at": "2026-12-08T06:31:47Z"
+        },
+        {
+          "name": "Post Set up Python",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 13,
+          "started_at": "2026-12-08T06:31:47Z",
+          "completed_at": "2026-12-08T06:31:47Z"
+        },
+        {
+          "name": "Post Checkout repository",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 14,
+          "started_at": "2026-12-08T06:31:47Z",
+          "completed_at": "2026-12-08T06:31:47Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15,
+          "started_at": "2026-12-08T06:31:47Z",
+          "completed_at": "2026-12-08T06:31:47Z"
+        }
+      ],
+      "check_run_url": "https://api.github.com/repos/APY-tech/Software-Engineering/check-runs/147261983761",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 1000000000,
+      "runner_name": "GitHub Actions 1000000000",
+      "runner_group_id": 0,
+      "runner_group_name": "GitHub Actions"
+    }
+  ]
+}
