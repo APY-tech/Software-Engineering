@@ -1,0 +1,108 @@
+\section{Docker 构建与运行}
+
+\subsection{Dockerfile}
+
+\begin{lstlisting}
+FROM python:3.12-slim
+
+WORKDIR /app
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    DATA_DIR=/data \
+    HOST=0.0.0.0 \
+    PORT=8080
+
+# 依赖清单与离线 wheel 先入镜像；本项目运行时只用标准库，清单仅含注释
+COPY requirements.txt ./
+COPY wheels/ /wheels/
+RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt
+
+# 普通用户运行，业务数据写入挂载到 /data 的数据卷
+RUN useradd --create-home appuser && mkdir -p /data && chown appuser:appuser /data
+
+COPY app/ ./app/
+USER appuser
+
+EXPOSE 8080
+CMD ["python", "-m", "app.main"]
+\end{lstlisting}
+
+逐项说明：
+
+\begin{itemize}[leftmargin=2em,itemsep=0.15em]
+  \item 基础镜像 \code{python:3.12-slim}，与评测机提供的 linux/amd64 镜像清单一致；
+        \code{WORKDIR /app} 之后的相对路径都从这里开始。
+  \item 依赖安装：先复制 \code{requirements.txt} 与 \code{wheels/}，再用
+        \code{pip install --no-index --find-links=/wheels} 离线安装。程序只用标准库，
+        \code{requirements.txt} 只有注释，这一步不安装任何包，也就不需要联网。
+  \item 运行用户：\code{useradd} 建 \code{appuser}，\code{/data} 归它所有，之后以
+        \code{USER appuser} 运行服务进程，应用代码只读。
+  \item 启动命令：\code{CMD ["python", "-m", "app.main"]}；监听地址由 \code{HOST}、
+        \code{PORT} 环境变量给出，默认 \code{0.0.0.0:8080}，\code{EXPOSE 8080} 记录端口。
+  \item \code{/data}：\code{DATA\_DIR} 指向它，SQLite 数据库 \code{campustrade.db} 存在这里。
+        数据库文件属于数据卷，删除容器后重建并复用同名卷，账号、令牌与业务记录都还在。
+  \item \code{.dockerignore} 排除 \code{\_\_pycache\_\_}、\code{*.pyc}、数据目录与本地库文件。
+\end{itemize}
+
+\subsection{离线依赖与提交包内容}
+
+本项目的依赖数为零，\code{wheels/} 下只放了一份说明文件，没有需要预下载的包。若有第三方
+依赖，做法是在联网机器上按手册用 \code{python:3.12-slim} 镜像执行
+\code{pip download --only-binary=:all: -r requirements.txt -d wheels} 按 linux/amd64
+下载，再随包提交。
+
+\code{code/} 目录是评测机的构建上下文，包含运行必需文件：\code{Dockerfile}、
+\code{requirements.txt}、\code{wheels/README.txt}、\code{.dockerignore}，以及
+\code{app/} 下的 8 个源文件（\code{main.py}、\code{server.py}、\code{service.py}、
+\code{store.py}、\code{security.py}、\code{errors.py}、\code{cli.py}、\code{\_\_init\_\_.py}）。
+提交包里不放 \code{\_\_pycache\_\_}、本地数据库、\code{.venv} 和真实令牌；初始化令牌由
+评测机通过 \code{COURSE\_BOOTSTRAP\_TOKEN} 注入，数据卷由评测机挂载。
+
+\subsection{构建、启动与就绪检查}
+
+在 \code{code/} 目录下执行的命令：
+
+\begin{lstlisting}
+export COURSE_BOOTSTRAP_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+docker build --platform linux/amd64 -t course-api:lab .
+docker run -d --name course-lab -p 127.0.0.1:8080:8080 \
+  --mount source=course-data,target=/data -e COURSE_BOOTSTRAP_TOKEN course-api:lab
+docker ps
+curl -i http://127.0.0.1:8080/v1/ready
+\end{lstlisting}
+
+本机是 Windows 11，没有可用的 Docker 引擎（WSL 被安全策略禁用），上面三条容器命令
+无法在本机执行。为验证镜像里的服务，改用与 \code{CMD} 相同的入口
+\code{python -m app.main} 在空数据目录上启动（\code{DATA\_DIR} 指向临时目录），就绪
+检查返回：
+
+\begin{lstlisting}
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{"ready":true,"contract":"common-v1","project":"market","initialized":false}
+\end{lstlisting}
+
+随后用课程提供的离线评测器（\code{lab5.py --port 8080}）对同一进程跑了公开样例，
+覆盖空库初始化、错密复登、注册与登录、查看账号与授权、新增/查询/修改/删除记录，以及
+停掉进程后用同一数据目录重启的 P5 场景，结果 6/6 通过（\tabref{tab:judge}）。镜像构建
+本身留给评测机的离线构建流程验证。
+
+\begin{table}[htbp]
+\centering
+\caption{离线公开评测结果}\label{tab:judge}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.2cm}YL{1.4cm}@{}}
+\toprule
+编号 & 场景 & 检查内容 & 结果 \\
+\midrule
+SET & 空库初始化与首次登录 & ready 初始为 false，bootstrap 后为 true，登录与 /v1/me 一致 & PASS \\
+P0 & 管理员错密与复登 & 错密 401，正确密码重新登录成功 & PASS \\
+P1 & 创建账号与登录 & 注册、登录、/v1/me、登出 & PASS \\
+P2 & 查看账号与授权 & 账号列表、授予管理员并重新登录 & PASS \\
+P3 & 新增与查询记录 & 新增 990 分与 350 分两条记录并读回 & PASS \\
+P4 & 修改与删除记录 & 改为 1200 分、删除第二条、核对列表 & PASS \\
+P5 & 同卷重建与读回 & 重启后 initialized 仍为 true，登录后记录仍在 & PASS \\
+\bottomrule
+\end{tabularx}
+\end{table}

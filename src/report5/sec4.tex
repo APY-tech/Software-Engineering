@@ -1,0 +1,24 @@
+\section{问题记录与结果分析}
+
+\begin{itemize}[leftmargin=2em,itemsep=0.25em]
+  \item \textbf{并发注册返回 500。}两个线程同时注册同一用户名时测出过一次 500：两边都
+        先完成了“用户名是否被占用”的查询，再各自插入，一边撞上唯一约束异常未被处理。
+        改为在 \code{BEGIN IMMEDIATE} 事务内先查重再插入，并保留 \code{accounts.username}
+        的唯一约束兜底；复测两线程并发一个返回 201、另一个返回 409 \code{USERNAME\_TAKEN}。
+  \item \textbf{校验顺序。}最初把 JSON 解析放在鉴权之前，导致无令牌的请求带坏正文时先报
+        400。按契约改成“令牌 401 → 角色 403 → 正文与参数 415/400/422”，\code{PATCH} 与
+        \code{DELETE} 的查询参数校验也放在管理员检查之后；连同 401 的
+        \code{WWW-Authenticate: Bearer}、登录失败的挑战头都逐项核过。
+  \item \textbf{重启后的数据。}每次启动都重建表会清空数据，改为只建不删的 \code{CREATE
+        TABLE IF NOT EXISTS}，初始化标记存在 \code{meta} 表并与管理员创建处于同一事务。
+        实测停进程后以同一 \code{DATA\_DIR} 重启：\code{initialized} 仍为 true，旧令牌
+        与记录可读，重复 bootstrap 返回 409 \code{ALREADY\_INITIALIZED}；离线评测的 P5
+        也通过。
+  \item \textbf{超大请求体。}请求正文上限设为 1 MiB，超过时直接返回 413 并关闭连接，避免
+        在 JSON 解析阶段占用过多内存；正常请求不受影响。
+\end{itemize}
+
+本实验复用了前序实验的项目结构与密码存储方式（PBKDF2-HMAC-SHA256、随机盐、120000 轮），
+把账号和业务记录的操作集中到服务层，命令行与 HTTP 两个入口共用同一套函数；容器方面由于
+本机没有 Docker 引擎，只验证了服务本身与离线公开样例（6/6 通过），镜像构建留给评测机
+的离线流程。

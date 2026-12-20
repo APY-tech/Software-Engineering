@@ -1,0 +1,2 @@
+# 运行时只用 Python 标准库（http.server、sqlite3、hashlib、hmac、secrets 等），
+# 没有第三方依赖；wheels/ 目录留空说明见其中说明文件。
