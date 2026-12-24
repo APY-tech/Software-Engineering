@@ -60,37 +60,31 @@ CMD ["python", "-m", "app.main"]
 
 \subsection{构建、启动与就绪检查}
 
-在 \code{code/} 目录下执行的命令：
+在 \code{code/} 目录下于本机 Docker Desktop（Engine 29.10.2，linux/amd64）实际执行。
+Docker Hub 直连受限，基础镜像从镜像源拉取后打回原标签，Dockerfile 不改：
 
 \begin{lstlisting}
-export COURSE_BOOTSTRAP_TOKEN=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
-docker build --platform linux/amd64 -t course-api:lab .
-docker run -d --name course-lab -p 127.0.0.1:8080:8080 \
-  --mount source=course-data,target=/data -e COURSE_BOOTSTRAP_TOKEN course-api:lab
-docker ps
-curl -i http://127.0.0.1:8080/v1/ready
-\end{lstlisting}
-
-本机是 Windows 11，没有可用的 Docker 引擎（WSL 被安全策略禁用），上面三条容器命令
-无法在本机执行。为验证镜像里的服务，改用与 \code{CMD} 相同的入口
-\code{python -m app.main} 在空数据目录上启动（\code{DATA\_DIR} 指向临时目录），就绪
-检查返回：
-
-\begin{lstlisting}
-HTTP/1.1 200 OK
-Content-Type: application/json; charset=utf-8
-
+$ docker pull docker.m.daocloud.io/library/python:3.12-slim
+$ docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
+$ docker build -t campustrade-api:lab5 .
+...
+#12 naming to docker.io/library/campustrade-api:lab5 done
+$ docker run -d --name lab5-api -p 18080:8080 -v lab5-data:/data \
+    -e COURSE_BOOTSTRAP_TOKEN=$TOKEN campustrade-api:lab5
+fbd4475bb26b4e8c8077c1328680858e8bc547bb88784d8ddc0c1396279f2510
+$ curl -s http://127.0.0.1:18080/v1/ready
 {"ready":true,"contract":"common-v1","project":"market","initialized":false}
 \end{lstlisting}
 
-随后用课程提供的离线评测器（\code{lab5.py --port 8080}）对同一进程跑了公开样例，
-覆盖空库初始化、错密复登、注册与登录、查看账号与授权、新增/查询/修改/删除记录，以及
-停掉进程后用同一数据目录重启的 P5 场景，结果 6/6 通过（\tabref{tab:judge}）。镜像构建
-本身留给评测机的离线构建流程验证。
+镜像 178 MB，容器内进程以 \code{appuser}（uid 1000）运行，数据库写入数据卷
+\code{lab5-data} 挂载的 \code{/data/campustrade.db}。对容器映射端口执行
+\code{selftest/check\_contract.py}，68 条断言全部通过；再用课程离线评测器
+（\code{lab5.py --port 18080}）跑公开样例，P5 阶段删除容器、以原数据卷和原初始化
+令牌重建，账号、令牌与记录读回正常，结果 6/6 通过（\tabref{tab:judge}）。
 
 \begin{table}[htbp]
 \centering
-\caption{离线公开评测结果}\label{tab:judge}
+\caption{容器内服务的离线公开评测结果}\label{tab:judge}
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.2cm}YL{1.4cm}@{}}
 \toprule
@@ -102,7 +96,7 @@ P1 & 创建账号与登录 & 注册、登录、/v1/me、登出 & PASS \\
 P2 & 查看账号与授权 & 账号列表、授予管理员并重新登录 & PASS \\
 P3 & 新增与查询记录 & 新增 990 分与 350 分两条记录并读回 & PASS \\
 P4 & 修改与删除记录 & 改为 1200 分、删除第二条、核对列表 & PASS \\
-P5 & 同卷重建与读回 & 重启后 initialized 仍为 true，登录后记录仍在 & PASS \\
+P5 & 删容器重建与读回 & 用原数据卷重建后 initialized 仍为 true，登录后记录仍在 & PASS \\
 \bottomrule
 \end{tabularx}
 \end{table}

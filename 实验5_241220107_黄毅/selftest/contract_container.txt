@@ -1,0 +1,70 @@
+PASS ready 空库字段
+PASS bootstrap 无令牌 401
+PASS bootstrap 错令牌 401
+PASS bootstrap 坏 JSON 400
+PASS bootstrap 错媒体类型 415
+PASS bootstrap 未知字段 422
+PASS bootstrap 成功 201
+PASS bootstrap 重复 409
+PASS 已初始化但错令牌仍 401
+PASS 初始化后 ready true
+PASS 错密 401 带挑战
+PASS 未知用户 401
+PASS 登录字段不合规 422
+PASS 管理员登录 200
+PASS 登录令牌独立
+PASS 注册自带 role 422
+PASS 用户名大写 422
+PASS 密码 7 位 422
+PASS 显示名全空格 422
+PASS 注册 201 且默认 buyer
+PASS 重复注册 409 USERNAME_TAKEN
+PASS 无令牌 401 Bearer
+PASS 无效令牌 401
+PASS 普通账号读账号列表 403
+PASS 管理员读账号列表 200 且有序
+PASS 登出 204 空正文
+PASS 登出后令牌 401
+PASS 非管理员改权限 403
+PASS 修改初始管理员 403
+PASS 目标不存在 404
+PASS 不支持的 role 422
+PASS 缺 status 422
+PASS 授权 admin 成功 200
+PASS 角色变更后旧令牌失效
+PASS 相同值不变更令牌
+PASS 停用 200
+PASS 停用账号登录 401
+PASS 停用账号仍占用用户名
+PASS 未登录新增 401
+PASS 非管理员新增 403
+PASS 缺 value 422
+PASS 非法 value 9.9 422
+PASS 非法 value '990' 422
+PASS 非法 value True 422
+PASS 非法 value None 422
+PASS 非法 value 1000001 422
+PASS 非法 value -1 422
+PASS 非法 value [990] 422
+PASS value=0 允许 201
+PASS 相同金额独立 ID
+PASS item 未知字段 422
+PASS 查询详情 200
+PASS 列表含三条
+PASS 空 id 422
+PASS 重复 id 422
+PASS 未知查询参数 422
+PASS id 格式不合规 422
+PASS 不存在记录 404
+PASS 非管理员修改 403
+PASS 修改 200
+PASS 修改未知字段 422
+PASS 删除不存在 404
+PASS 删除 204
+PASS 删除后详情 404
+PASS 再次删除 404
+PASS 删除后 ID 不复用
+PASS 并发注册恰好一个 201
+PASS 重复字段 400
+
+失败项： 无

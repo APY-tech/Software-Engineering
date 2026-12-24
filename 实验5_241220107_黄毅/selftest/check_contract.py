@@ -1,10 +1,12 @@
 """实验五契约自检：启动真实服务，逐条核对错误码、顺序与边界。
 
 用法：python selftest/check_contract.py
+        python selftest/check_contract.py --port 18080 --token <令牌>   # 检查已运行的服务
 """
 
 from __future__ import annotations
 
+import argparse
 import http.client
 import json
 import os
@@ -69,14 +71,24 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 
 def main() -> int:
-    port = free_port()
-    data_dir = tempfile.mkdtemp(prefix="lab5-contract-")
-    env = os.environ.copy()
-    env.update(PORT=str(port), HOST="127.0.0.1", DATA_DIR=data_dir,
-               COURSE_BOOTSTRAP_TOKEN=TOKEN)
-    proc = subprocess.Popen([sys.executable, "-m", "app.main"], cwd=str(ROOT),
-                            env=env, stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL)
+    parser = argparse.ArgumentParser(description="实验五契约自检")
+    parser.add_argument("--port", type=int, help="已运行服务的端口（例如容器映射端口）")
+    parser.add_argument("--token", default=TOKEN, help="该服务启动时的 COURSE_BOOTSTRAP_TOKEN")
+    args = parser.parse_args()
+    proc = None
+    if args.port:
+        port = args.port
+        bootstrap_token = args.token
+    else:
+        port = free_port()
+        bootstrap_token = TOKEN
+        data_dir = tempfile.mkdtemp(prefix="lab5-contract-")
+        env = os.environ.copy()
+        env.update(PORT=str(port), HOST="127.0.0.1", DATA_DIR=data_dir,
+                   COURSE_BOOTSTRAP_TOKEN=bootstrap_token)
+        proc = subprocess.Popen([sys.executable, "-m", "app.main"], cwd=str(ROOT),
+                                env=env, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL)
     api = Api(port)
     try:
         for _ in range(80):
@@ -96,15 +108,15 @@ def main() -> int:
         check("bootstrap 无令牌 401", s == 401 and h.get("www-authenticate") == "Bearer" and d["code"] == "UNAUTHENTICATED", f"{s} {h} {d}")
         s, h, _, _ = api.call("POST", "/v1/bootstrap", token="x" * 43, body={"username": "course_admin", "password": "Secret#2026"})
         check("bootstrap 错令牌 401", s == 401 and h.get("www-authenticate") == "Bearer")
-        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=TOKEN, raw=b"{bad", headers={"Content-Type": "application/json"})
+        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=bootstrap_token, raw=b"{bad", headers={"Content-Type": "application/json"})
         check("bootstrap 坏 JSON 400", s == 400)
-        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=TOKEN, raw=b'{"username":"course_admin","password":"Secret#2026"}', headers={"Content-Type": "text/plain"})
+        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=bootstrap_token, raw=b'{"username":"course_admin","password":"Secret#2026"}', headers={"Content-Type": "text/plain"})
         check("bootstrap 错媒体类型 415", s == 415)
-        s, _, d, _ = api.call("POST", "/v1/bootstrap", token=TOKEN, body={"username": "course_admin", "password": "Secret#2026", "extra": 1})
+        s, _, d, _ = api.call("POST", "/v1/bootstrap", token=bootstrap_token, body={"username": "course_admin", "password": "Secret#2026", "extra": 1})
         check("bootstrap 未知字段 422", s == 422 and d["code"] == "INVALID_REQUEST")
-        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=TOKEN, body={"username": "course_admin", "password": "Secret#2026"})
+        s, _, _, _ = api.call("POST", "/v1/bootstrap", token=bootstrap_token, body={"username": "course_admin", "password": "Secret#2026"})
         check("bootstrap 成功 201", s == 201)
-        s, _, d, _ = api.call("POST", "/v1/bootstrap", token=TOKEN, body={"username": "course_admin", "password": "Secret#2026"})
+        s, _, d, _ = api.call("POST", "/v1/bootstrap", token=bootstrap_token, body={"username": "course_admin", "password": "Secret#2026"})
         check("bootstrap 重复 409", s == 409 and d["code"] == "ALREADY_INITIALIZED")
         s, h, _, _ = api.call("POST", "/v1/bootstrap", token="bad" * 14, body={"username": "course_admin", "password": "Secret#2026"})
         check("已初始化但错令牌仍 401", s == 401 and h.get("www-authenticate") == "Bearer")
@@ -262,11 +274,12 @@ def main() -> int:
         print("失败项：", failures if failures else "无")
         return 1 if failures else 0
     finally:
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
+        if proc is not None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
 
 
 if __name__ == "__main__":
