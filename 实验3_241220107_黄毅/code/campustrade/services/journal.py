@@ -64,7 +64,7 @@ class JournalService:
             rows = [row for row in rows if row.log_at >= start]
         if end is not None:
             rows = [row for row in rows if row.log_at <= end]
-        rows.sort(key=lambda row: row.log_at, reverse=True)
+        rows.sort(key=lambda row: (row.log_at, row.log_id), reverse=True)
         return rows
 
     def notify(self, receiver_id: int, kind: str,
@@ -88,7 +88,8 @@ class JournalService:
         )
         if unread_only:
             rows = [row for row in rows if not row.read]
-        rows.sort(key=lambda row: row.created_at, reverse=True)
+        rows.sort(key=lambda row: (row.created_at, row.notify_id),
+                  reverse=True)
         return rows
 
     def mark_read(self, actor: User, notify_id: int) -> Notification:

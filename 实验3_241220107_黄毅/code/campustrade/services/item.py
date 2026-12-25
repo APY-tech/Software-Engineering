@@ -325,8 +325,9 @@ class ItemService(ServiceBase):
             return sorted(rows, key=lambda row: (row.price, row.item_id))
         if sort == "price_desc":
             return sorted(rows, key=lambda row: (-row.price, row.item_id))
-        return sorted(rows, key=lambda row: row.published_at or row.created_at,
-                      reverse=True)
+        return sorted(
+            rows, key=lambda row: (row.published_at or row.created_at,
+                                   row.item_id), reverse=True)
 
     def _require_own_item(self, actor: User, item_id: int) -> Item:
         item = self._store.items.require(item_id)
