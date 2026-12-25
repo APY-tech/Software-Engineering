@@ -1,103 +1,25 @@
+\newpage
 \section{Docker 构建与运行}
+\subsection{构建上下文与离线依赖}
 
-\subsection{Dockerfile}
+提交包根目录包含实验报告和 \code{code/}。在 \code{code/} 中，\code{app/} 存放 Python 源码，\code{.dockerignore} 排除缓存和本地数据库。以下为完整的 \code{Dockerfile}。
 
-\begin{lstlisting}
-FROM python:3.12-slim
+\lstinputlisting{dockerfile.txt}
 
-WORKDIR /app
-ENV PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1 \
-    DATA_DIR=/data \
-    HOST=0.0.0.0 \
-    PORT=8080
+课程提供的 \code{python:3.12-slim} 已包含 SQLite 模块。项目只用标准库，依赖清单仅含注释，\code{wheels/} 仅保留说明文件，无需下载第三方包。构建时用 \code{--no-index} 禁止访问包索引，安装来源限定在镜像内的 \code{/wheels}。
 
-# 依赖清单与离线 wheel 先入镜像；本项目运行时只用标准库，清单仅含注释
-COPY requirements.txt ./
-COPY wheels/ /wheels/
-RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt
+\subsection{启动与就绪检查}
 
-# 普通用户运行，业务数据写入挂载到 /data 的数据卷
-RUN useradd --create-home appuser && mkdir -p /data && chown appuser:appuser /data
-
-COPY app/ ./app/
-USER appuser
-
-EXPOSE 8080
-CMD ["python", "-m", "app.main"]
-\end{lstlisting}
-
-逐项说明：
-
-\begin{itemize}[leftmargin=2em,itemsep=0.15em]
-  \item 基础镜像 \code{python:3.12-slim}，与评测机提供的 linux/amd64 镜像清单一致；
-        \code{WORKDIR /app} 之后的相对路径都从这里开始。
-  \item 依赖安装：先复制 \code{requirements.txt} 与 \code{wheels/}，再用
-        \code{pip install --no-index --find-links=/wheels} 离线安装。程序只用标准库，
-        \code{requirements.txt} 只有注释，这一步不安装任何包，也就不需要联网。
-  \item 运行用户：\code{useradd} 建 \code{appuser}，\code{/data} 归它所有，之后以
-        \code{USER appuser} 运行服务进程，应用代码只读。
-  \item 启动命令：\code{CMD ["python", "-m", "app.main"]}；监听地址由 \code{HOST}、
-        \code{PORT} 环境变量给出，默认 \code{0.0.0.0:8080}，\code{EXPOSE 8080} 记录端口。
-  \item \code{/data}：\code{DATA\_DIR} 指向它，SQLite 数据库 \code{campustrade.db} 存在这里。
-        数据库文件属于数据卷，删除容器后重建并复用同名卷，账号、令牌与业务记录都还在。
-  \item \code{.dockerignore} 排除 \code{\_\_pycache\_\_}、\code{*.pyc}、数据目录与本地库文件。
-\end{itemize}
-
-\subsection{离线依赖与提交包内容}
-
-本项目的依赖数为零，\code{wheels/} 下只放了一份说明文件，没有需要预下载的包。若有第三方
-依赖，做法是在联网机器上按手册用 \code{python:3.12-slim} 镜像执行
-\code{pip download --only-binary=:all: -r requirements.txt -d wheels} 按 linux/amd64
-下载，再随包提交。
-
-\code{code/} 目录是评测机的构建上下文，包含：\code{Dockerfile}、
-\code{requirements.txt}、\code{wheels/README.txt}、\code{.dockerignore}，以及
-\code{app/} 下的 8 个源文件（\code{main.py}、\code{server.py}、\code{service.py}、
-\code{store.py}、\code{security.py}、\code{errors.py}、\code{cli.py}、
-\code{\_\_init\_\_.py}）。
-提交包里不放 \code{\_\_pycache\_\_}、本地数据库、\code{.venv} 和真实令牌；初始化令牌由
-评测机通过 \code{COURSE\_BOOTSTRAP\_TOKEN} 注入，数据卷由评测机挂载。
-
-\subsection{构建、启动与就绪检查}
-
-在 \code{code/} 目录下于本机 Docker Desktop（Engine 29.10.2，linux/amd64）实际执行。
-Docker Hub 直连受限，基础镜像从镜像源拉取后打回原标签，Dockerfile 不改：
+在 \code{code/} 下构建，启动时从环境传入初始化令牌。以下命令使用本机回环地址和命名卷，复测时由脚本分配空闲端口与独立卷名。
 
 \begin{lstlisting}
-$ docker pull docker.m.daocloud.io/library/python:3.12-slim
-$ docker tag docker.m.daocloud.io/library/python:3.12-slim python:3.12-slim
-$ docker build -t campustrade-api:lab5 .
-...
-#12 naming to docker.io/library/campustrade-api:lab5 done
-$ docker run -d --name lab5-api -p 18080:8080 -v lab5-data:/data \
-    -e COURSE_BOOTSTRAP_TOKEN=$TOKEN campustrade-api:lab5
-fbd4475bb26b4e8c8077c1328680858e8bc547bb88784d8ddc0c1396279f2510
-$ curl -s http://127.0.0.1:18080/v1/ready
+docker build --network=none -t campustrade-api:lab5 .
+docker run -d -p 127.0.0.1:18080:8080 -v lab5-data:/data \
+  -e COURSE_BOOTSTRAP_TOKEN campustrade-api:lab5
+curl -s http://127.0.0.1:18080/v1/ready
 {"ready":true,"contract":"common-v1","project":"market","initialized":false}
 \end{lstlisting}
 
-镜像 178 MB，容器内进程以 \code{appuser}（uid 1000）运行，数据库写入数据卷
-\code{lab5-data} 挂载的 \code{/data/campustrade.db}。对容器映射端口执行
-\code{selftest/check\_contract.py}，68 条断言全部通过；再用课程离线评测器
-（\code{lab5.py --port 18080}）跑公开样例，P5 阶段删除容器、以原数据卷和原初始化
-令牌重建，登录与记录读回正常，结果 6/6 通过（\tabref{tab:judge}）。
-
-\begin{table}[htbp]
-\centering
-\caption{容器内服务的离线公开评测结果}\label{tab:judge}
-\footnotesize
-\begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.2cm}YL{1.4cm}@{}}
-\toprule
-编号 & 场景 & 检查内容 & 结果 \\
-\midrule
-SET & 空库初始化与首次登录 & ready 初始为 false，bootstrap 后为 true，登录与 /v1/me 一致 & PASS \\
-P0 & 管理员错密与复登 & 错密 401，正确密码重新登录成功 & PASS \\
-P1 & 创建账号与登录 & 注册、登录、/v1/me、登出 & PASS \\
-P2 & 查看账号与授权 & 账号列表、授予管理员并重新登录 & PASS \\
-P3 & 新增与查询记录 & 新增 990 分与 350 分两条记录并读回 & PASS \\
-P4 & 修改与删除记录 & 改为 1200 分、删除第二条、核对列表 & PASS \\
-P5 & 删容器重建与读回 & 用原数据卷重建后 initialized 仍为 true，登录后记录仍在 & PASS \\
-\bottomrule
-\end{tabularx}
-\end{table}
+容器以普通用户 \code{appuser} 执行 \code{python -m app.main}，监听
+\code{0.0.0.0:8080}。空卷启动时，服务已就绪，但尚未创建管理员。数据库文件
+\code{/data/campustrade.db} 随卷保留，重建容器时挂载原卷即可读回账号和商品。

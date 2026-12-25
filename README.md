@@ -2,9 +2,7 @@
 
 学号 241220107　姓名 黄毅
 
-本仓库覆盖整门课程的设计、实现与构建：实验一产出需求分析报告，实验二在其基础上完成架构设计与
-界面设计，实验三按设计图实现代码、做静态检查与单元测试，并托管到本仓库。需求与设计同源，因此
-三个实验共用一个仓库，后一实验对前一实验内容的回改也记录在本仓库中。
+本仓库按实验保留校园二手交易系统的需求、设计、实现、测试和交付记录。实验五的 HTTP 服务与容器构建文件见下方运行说明。
 
 ## 目录
 
@@ -15,11 +13,32 @@
 | `report.pdf` | 实验一交付物之一：需求分析报告 |
 | `实验2_241220107_黄毅/` | 实验二交付物：`实验报告.pdf`、`UML/`（6 张图的 puml 与 png）、`UI界面/`（10 张界面图） |
 | `实验3_241220107_黄毅/` | 实验三交付物：`实验报告.pdf`、`UML/`（类图、服务类图、两张时序图、状态图、组件图）、`code/`（22 个源文件 + 73 个测试 + 检查记录） |
+| `实验4_241220107_黄毅/` | 软件分析、测试与修复报告，分析记录、测试及修复后的项目 |
+| `实验5_241220107_黄毅/` | API 与 Docker 实验报告、离线构建目录 `code/`、自测脚本与结果 `selftest/` |
+| `src/report4/`、`src/report5/` | 实验四、五报告源文件与插图 |
 | `src/ui/` | 界面原型的 HTML/CSS 与导出脚本，界面图由此生成 |
 | `src/report/` | 实验二报告的 LaTeX 源与插图，`实验报告.pdf` 由此编译 |
 | `src/report3/` | 实验三报告的 LaTeX 源、listing 生成脚本与插图 |
 
 ## 代码在哪、怎么跑
+
+### 实验五 · HTTP 服务
+
+在仓库根目录执行以下命令。首次运行请在当前终端设置随机环境变量 `COURSE_BOOTSTRAP_TOKEN`。空库就绪时 `initialized` 为 false，创建管理员后变为 true。
+
+```bash
+cd 实验5_241220107_黄毅
+python selftest/check_contract.py
+docker build --network=none -t campustrade-api:lab5 code
+docker run -d -p 127.0.0.1:18080:8080 -v lab5-data:/data -e COURSE_BOOTSTRAP_TOKEN campustrade-api:lab5
+curl http://127.0.0.1:18080/v1/ready
+```
+
+本地自测使用 Python 3.12 和临时数据库。离线构建前需备好 `python:3.12-slim` 及 Linux 容器环境。课程评测器解压后，执行 `python selftest/run_offline_judge_container.py <含 lab5.py 的目录>`，脚本用独立卷测试并清理本次创建的容器和卷。
+
+在 `code/` 下使用 CLI 时，将 `DATA_DIR` 指向本地服务的数据目录，并把登录返回的令牌设为 `ACCESS_TOKEN`。查询需要登录，新增需要管理员身份。提交 ZIP 仅收录 `实验报告.pdf` 和 `code/`。
+
+### 实验三 · 命令行演示
 
 实验三的实现在 `实验3_241220107_黄毅/code/`，Python 3.10+，只用标准库：
 
@@ -36,6 +55,8 @@ python -m pytest -q                         # 73 passed
 `241220102`、`241220103`（买家）。细节见 `实验3_241220107_黄毅/code/README.md`。
 
 ## 重新生成
+
+实验五报告在 `src/report5/` 下连续执行两次 `xelatex main.tex`。编译前应确保 `dockerfile.txt` 与实验五的 `code/Dockerfile` 一致。
 
 界面图（需要本机 Chrome，输出到 `src/ui/png/`）：
 

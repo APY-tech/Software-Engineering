@@ -1,8 +1,7 @@
 \section{项目概况}
 
-项目是前序实验的校园二手交易系统 campustrade，对应公共约定中的 market。开发语言为
-Python（本机 3.13，容器镜像内 3.12），运行时只用标准库，没有第三方依赖。存储由原来的
-JSON 文件改为 SQLite，数据库文件放在环境变量 \code{DATA\_DIR} 指定的目录，容器内即
+项目是校园二手交易系统 campustrade，对应公共约定中的 market。开发语言为
+Python（3.12），运行时只用标准库，没有第三方依赖。存储由前序实验的 JSON 文件改为 SQLite，数据库文件放在环境变量 \code{DATA\_DIR} 指定的目录，容器内即
 \code{/data} 数据卷，账号与记录都持久化在该文件中。
 
 前序实验已实现账号注册与登录、商品发布与审核、预约与成交、举报处置、统计和操作日志。
@@ -16,14 +15,14 @@ JSON 文件改为 SQLite，数据库文件放在环境变量 \code{DATA\_DIR} �
 
 公共约定要求的 8 个账号操作与 5 个业务记录操作全部实现（\tabref{tab:api}）。HTTP 层
 负责按方法和路径路由、解析 Bearer 令牌、接口级角色检查、严格解析 JSON，并把服务层
-的错误统一写成 \code{\{"code","message"\}}。字段与取值校验、账号状态、记录读写都在
+的错误统一写成 含错误码和说明的 JSON 对象。字段与取值校验、账号状态、记录读写都在
 \code{Service} 中，CLI 入口直接调用同名方法，不经过 HTTP。
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{实现的公共接口}\label{tab:api}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.2cm}L{2.7cm}Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{1.4cm}L{4.8cm}L{2.7cm}Y@{}}
 \toprule
 方法 & 路径 & 权限 & 成功响应 \\
 \midrule
@@ -35,7 +34,7 @@ GET & \code{/v1/me} & 已登录 & 200，当前账号 \\
 POST & \code{/v1/auth/logout} & 已登录 & 204，无正文 \\
 GET & \code{/v1/accounts} & 业务管理员 & 200，按 ID 升序的账号列表 \\
 PUT & \code{/v1/accounts/\{id\}/access} & 业务管理员 & 200，更新后的账号 \\
-POST & \code{/v1/item} & 业务管理员 & 201，\code{\{"id"\}} \\
+POST & \code{/v1/item} & 业务管理员 & 201，\code{\{"id":"i1"\}} \\
 GET & \code{/v1/item?id=} & 已登录 & 200，单条记录 \\
 GET & \code{/v1/item} & 已登录 & 200，items 列表 \\
 PATCH & \code{/v1/item?id=} & 业务管理员 & 200，更新后的记录 \\
@@ -50,57 +49,52 @@ DELETE & \code{/v1/item?id=} & 业务管理员 & 204，无正文 \\
 （注册默认）、\code{seller}（可选角色保留）和 \code{admin}；角色或状态变化时在同一事务
 里撤销目标账号的全部令牌。
 
-\subsection{以 POST /v1/item 为例}
 
-\textbf{value 对应的业务字段。}公共接口的 \code{value} 对应商品的标价，按约定用整数
-分表示，\code{990} 即 9.90 元。原项目的 \code{Item.price} 是 \code{Decimal} 元；
-本实验的 \code{items.value} 直接存整数分，不做元与分的换算。\code{\_item\_value}
-按 JSON 语义校验：布尔值、字符串、非整数的浮点数和超出 0--1000000 的值都返回 422，
-\code{990.0} 这类数值为整数的写法按 990 接受，\code{0} 表示免费。
+\newpage
+\subsection{从标价到商品记录}
 
-\textbf{其余参数怎样补齐。}客户端的最小请求只给 \code{value}；\code{Service} 的
-\code{create\_item} 写入 \code{created\_at} 与 \code{updated\_at}（UTC 时间），并用
-\code{items} 表的自增序号生成 ID（\code{i\{seq\}}）。本实验的记录模型只保存金额与
-时间戳，原项目商品的卖家、分类、名称、描述不在 \code{/v1/item} 的字段内；修改时只
-更新 \code{value} 与 \code{updated\_at}，ID 和 \code{created\_at} 不变，删除后序号不复用。
-
-\textbf{HTTP 入口如何复用服务并返回。}注册、登录、新增记录等都先在 \code{Service} 中写成
-独立方法，命令行入口 \code{python -m app.cli item-add 990} 和 HTTP 入口调用的是同一个
-方法，HTTP 层不重复写业务判断：
+原项目以元为单位记录商品标价。公共接口使用整数分，因此一件标价 9.90 元的商品只需提交下面的请求。请求中的令牌代表业务管理员。
 
 \begin{lstlisting}
-# app/service.py（节选）
-def create_item(self, body):
-    payload = _object(body, {"value"})          # 未知字段/缺字段 -> 422
-    value = _item_value(payload["value"])       # 整数、0..1000000
-    now = _now()                                # UTC 时间
-    with self.store.write() as conn:            # BEGIN IMMEDIATE
-        cur = conn.execute("INSERT INTO items (value, created_at, updated_at)"
-                           " VALUES (?, ?, ?)", (value, now, now))
-        item_id = _item_id(cur.lastrowid)       # i{seq}
-    return {"id": item_id}
+POST /v1/item HTTP/1.1
+Host: 127.0.0.1:18080
+Authorization: Bearer <ADMIN_TOKEN>
+Content-Type: application/json
+Content-Length: 13
 
-# app/server.py（节选）
-if method == "POST":
-    require_admin()                             # 401 -> 403
-    return 201, svc.create_item(self._json_body(raw))
+{"value":990}
 \end{lstlisting}
 
-校验在服务层完成，失败抛 \code{ApiError}，服务器统一转换为约定格式的 JSON；成功时
-返回 201 与 \code{\{"id":"i1"\}}，客户端保存 ID 供后面的查询、修改和删除使用。
+\textbf{入口与校验}\quad HTTP 入口先验证管理员身份，再调用
+\code{Service.create\_item}。命令行的 \code{item-add 990} 也调用这个方法。
+金额范围为 0 至 1\,000\,000 分，0 表示免费。缺少金额、把金额写成字符串或传入小数分都会返回 422 \code{INVALID\_REQUEST}，不会产生商品。
 
-\subsection{另选的业务动作：买家预约商品}
+\textbf{商品资料}\quad 最小请求没有指定卖家，我将这类商品统一记在“校园寄售处”名下。
+服务把标价和创建、更新时间写入 \code{items}，用自增序号生成商品编号。插入触发器在同一事务内补齐 \code{item\_details}，首条记录如下。
 
-这项接口按手册只做设计、不实现，对应原项目 \code{ReservationService.reserve} 与商品
-状态从 \code{PUBLISHED} 迁到 \code{RESERVED} 的那一步。
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llllY@{}}
+\toprule
+编号 & 卖家 & 名称 & 分类 & 描述\\
+\midrule
+i1 & 校园寄售处 & 寄售商品 i1 & 其他 & 由校园寄售处代售\\
+\bottomrule
+\end{tabularx}
+\end{center}
 
-\begin{itemize}[leftmargin=2em,itemsep=0.15em]
-  \item 谁能调用：已登录且角色为 \code{buyer} 的账号；\code{admin} 可代任意买家预约。
-  \item 方法与路径：\code{POST /v1/item/\{itemId\}/reservations}。
-  \item 请求字段：空对象即可；可选的 \code{\{"message":"..."\}}，最长 200 个字符。
-  \item 成功响应：201，\code{\{"reservationId":"r12","itemId":"i7","buyerId":"u3"",
-        "status":"reserved","reservedAt":"2026-12-20T14:30:00Z"\}}。
-  \item 失败情况：令牌无效 401；商品不存在 404 \code{NOT\_FOUND}；商品已预约或已下架
-        409 \code{ITEM\_NOT\_AVAILABLE}；卖家预约自己的商品 403 \code{FORBIDDEN}；
-        留言超长 422 \code{INVALID\_REQUEST} 且不改动数据。
-\end{itemize}
+\textbf{返回与修改}\quad 创建返回 201 和 \code{\{"id":"i1"\}}。查询得
+\mbox{\code{\{"id":"i1","value":990\}}}。调价只改金额与更新时间，寄售资料保持不变。删除商品时，外键约束同步删除对应资料。
+
+\subsection{买家预约商品（接口设计）}
+
+沿用前序实验的预约规则，买家只能预约已发布的商品。商品编号来自路径，买家编号来自登录令牌，正文中的留言可省略，最长 200 个字符。以下为买家 u3 预约商品 i7 的示例。
+
+\begin{lstlisting}
+POST /v1/item/i7/reservations
+{"message":"明天下午可以取货吗？"}
+
+201 Created
+{"reservationId":"r12","itemId":"i7","buyerId":"u3","status":"reserved"}
+\end{lstlisting}
+
+预约时应在同一事务内把商品从 \code{PUBLISHED} 改为 \code{RESERVED} 并写入预约记录。若两名买家同时提交，只有先更新状态的请求成功，另一个返回 409 \code{ITEM\_NOT\_AVAILABLE}。本次服务仅实现表 1 中的公共接口。

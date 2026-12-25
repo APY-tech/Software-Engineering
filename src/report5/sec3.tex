@@ -1,44 +1,33 @@
+\newpage
 \section{接口自测}
-
-以下三张截图是在本机 Git Bash 终端（mintty）里对运行中的服务逐条执行 \code{curl} 命令后
-抓取的窗口画面。口令与初始化令牌由环境变量注入，命令中只出现变量名；登录回执里的令牌
-经 \code{sed} 替换为 \code{<TOKEN MASKED>} 后再显示。
-
+\begingroup\small
+\setlength{\intextsep}{5pt}
 \subsection{空库初始化与登录}
-
-空库时 \code{/v1/ready} 返回 \code{initialized:false}；带初始化令牌创建管理员后变为
-\code{true}。创建返回的账号、登录回执里的 \code{user} 和 \code{/v1/me} 返回的账号三者
-五个字段逐项相同：\code{id=u1}、\code{username=course\_admin}、\code{displayName=课程业务
-管理员}、\code{role=admin}、\code{status=active}（\figref{fig:s1}）。
-
+预期初始化标记从 false 变为 true。图 1 中两次查询符合预期，创建、登录和查询身份返回的编号、用户名、显示名、角色及状态均一致。图中密码和令牌已遮蔽。
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.84\textwidth]{s1.png}
+\includegraphics[width=0.89\textwidth]{s1.png}
 \caption{空库初始化、创建管理员、登录与查询当前身份}\label{fig:s1}
 \end{figure}
 
 \subsection{普通账号与权限}
 
-注册 \code{trial\_buyer} 返回 201，角色为默认的 \code{buyer}；用同一用户名再次注册返回
-409 \code{USERNAME\_TAKEN}。普通账号登录后读取 \code{/v1/accounts} 返回 403
-\code{FORBIDDEN}，同一请求换管理员令牌返回 200，列表含两个账号
-（\figref{fig:s2}）。
-
+预期同名注册和越权查询均被拒绝。图 2 中首次注册返回 201，重复注册返回 409 \code{USERNAME\_TAKEN}。查询账号列表时买家得到 403，管理员得到 200。
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.84\textwidth]{s2.png}
+\includegraphics[width=0.89\textwidth]{s2.png}
 \caption{普通账号注册、重复注册与账号列表权限}\label{fig:s2}
 \end{figure}
 
+\endgroup\newpage
 \subsection{业务记录与权限}
 
-管理员新增 990 分记录得到 \code{i1}；普通用户修改该记录返回 403，随后查询仍是 990；
+预期买家不能调价，管理员可调价和删除。实测管理员新增 990 分记录得到 \code{i1}；普通用户修改该记录返回 403，随后查询仍是 990；
 管理员改为 1200 成功，删除返回 204 空正文，再查同一条返回 404，列表为空
-（\figref{fig:s3}）。除截图中的样例外，\code{selftest/check\_contract.py} 还对错误码与
-顺序、重复字段、请求媒体类型、并发注册和停用账号等情形做了断言，全部通过。
+（\figref{fig:s3}）。
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.84\textwidth]{s3.png}
+\includegraphics[width=0.92\textwidth]{s3.png}
 \caption{业务记录的权限、修改与删除}\label{fig:s3}
 \end{figure}

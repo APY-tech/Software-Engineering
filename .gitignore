@@ -29,3 +29,10 @@ src/report3/main.pdf
 实验4_241220107_黄毅/.coverage
 实验4_241220107_黄毅/coverage.json
 实验4_241220107_黄毅/test/**/__pycache__/
+
+# 实验五本地数据库和报告编译产物
+实验5_241220107_黄毅/code/data/
+src/report5/*.aux
+src/report5/*.log
+src/report5/*.out
+src/report5/main.pdf
