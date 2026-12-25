@@ -16,7 +16,7 @@ import os
 import threading
 import types
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Generic, Iterator, TypeVar, get_args
@@ -34,7 +34,7 @@ _JSON_VERSION = 1
 
 
 def _hints(cls: type) -> dict[str, Any]:
-    """返回类字段的类型注解，带缓存（解析字符串注解开销较大）。"""
+    """返回类字段的类型注解。"""
     return get_type_hints(cls)
 
 
@@ -165,17 +165,43 @@ class Table(Generic[K, T]):
             "rows": [encode_entity(row) for row in self._rows.values()],
         }
 
+    def restored(self, payload: dict[str, Any]) -> Table[K, T]:
+        """先验证并构建临时表，避免损坏的快照覆盖内存数据。"""
+        if not isinstance(payload, dict) or not isinstance(
+                payload.get("rows"), list):
+            raise ValueError(f"{self.name} 表格式不正确")
+        counter = payload.get("next_id", 1)
+        if (not isinstance(counter, int) or isinstance(counter, bool)
+                or counter < 1):
+            raise ValueError(f"{self.name} 自增序号不正确")
+        result = Table(self.name, self._entity)
+        result._next_id = counter  # pylint: disable=protected-access
+        for raw in payload["rows"]:
+            if not isinstance(raw, dict):
+                raise ValueError(f"{self.name} 记录格式不正确")
+            try:
+                row = decode_entity(self._entity, raw)
+                key = row.ident  # type: ignore[attr-defined]
+                if self._entity is Session:
+                    valid = isinstance(key, str) and bool(key)
+                else:
+                    valid = (isinstance(key, int) and not isinstance(key, bool)
+                             and key > 0)
+                if not valid:
+                    raise ValueError(f"{self.name} 主键不正确")
+                result.add(row)
+            except (TypeError, InvalidOperation, OverflowError) as exc:
+                raise ValueError(f"{self.name} 数据不正确") from exc
+        return result
+
+    def replace_with(self, other: Table[K, T]) -> None:
+        """保持表对象身份，替换已验证的内容。"""
+        # pylint: disable=protected-access
+        self._rows, self._next_id = other._rows, other._next_id
+
     def load(self, payload: dict[str, Any]) -> None:
         """从 JSON 结构恢复。"""
-        self._rows.clear()
-        self._next_id = int(payload.get("next_id", 1))
-        for raw in payload.get("rows", []):
-            row = decode_entity(self._entity, raw)
-            self._rows[row.ident] = row  # type: ignore[attr-defined]
-        if self._rows:
-            numeric = [key for key in self._rows if isinstance(key, int)]
-            if numeric:
-                self._next_id = max(self._next_id, max(numeric) + 1)
+        self.replace_with(self.restored(payload))
 
 
 class Store:
@@ -247,10 +273,14 @@ class Store:
                 raise ValueError("数据文件格式不正确，应为 JSON 对象")
             if payload.get("version") != _JSON_VERSION:
                 raise ValueError("数据文件版本不匹配")
-            tables = payload.get("tables", {})
+            tables = payload.get("tables")
+            if (not isinstance(tables, dict)
+                    or tables.keys() != self._tables.keys()):
+                raise ValueError("快照表清单不完整或包含未知表")
+            restored = {name: table.restored(tables[name])
+                        for name, table in self._tables.items()}
             for name, table in self._tables.items():
-                if name in tables:
-                    table.load(tables[name])
+                table.replace_with(restored[name])
 
     def clear(self) -> None:
         """清空全部数据，主要供测试使用。"""

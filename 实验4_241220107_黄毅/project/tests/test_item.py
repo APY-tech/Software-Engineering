@@ -97,7 +97,8 @@ def test_others_cannot_view_draft(app, data):
 
 def test_off_shelf_blocks_reservation(app, data, listed):
     app.items.off_shelf(data.seller_token, listed.item_id, "自己不想卖了")
-    assert app.items.get_item(listed.item_id, data.seller_token).status is ItemStatus.OFF_SHELF
+    item = app.items.get_item(listed.item_id, data.seller_token)
+    assert item.status is ItemStatus.OFF_SHELF
     with pytest.raises(Conflict):
         app.trade.reserve(data.buyer_token, listed.item_id, "req-1")
 

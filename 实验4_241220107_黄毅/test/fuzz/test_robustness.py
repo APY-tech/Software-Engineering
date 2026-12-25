@@ -14,6 +14,7 @@ Windows + 纯 Python 项目，两者都装不起来，因此改用 hypothesis �
 from __future__ import annotations
 
 import json
+from decimal import Decimal
 
 import pytest
 from hypothesis import given, settings
@@ -36,7 +37,7 @@ def test_normalize_price_only_raises_validation_error(text):
         return
     assert amount > 0
     assert amount <= MAX_PRICE
-    assert amount == amount.quantize(amount)
+    assert amount.as_tuple().exponent == -2
 
 
 @settings(max_examples=200, deadline=None)
@@ -52,18 +53,27 @@ def test_normalize_price_from_integers(low, high):
         assert 0 < amount <= MAX_PRICE
 
 
-@settings(max_examples=200, deadline=None)
-@given(st.text(max_size=30),
-       st.floats(allow_nan=True, allow_infinity=True))
-def test_search_never_crashes(keyword, price_like):
-    """随机关键词与价格上下限，查询不应抛非预期异常。"""
-    from campustrade.context import build_application  # pylint: disable=C0415
-    app = build_application(None)
-    cond = ItemFilter(keyword=keyword,
-                      min_price=None if price_like != price_like else None,
-                      max_price=None)
-    rows = app.items.search(cond)
-    assert isinstance(rows, list)
+def test_search_never_crashes(app, shelf):
+    """在固定货架上随机组合查询条件，核对每一件命中的商品。"""
+    @settings(max_examples=200, deadline=None)
+    @given(st.one_of(st.sampled_from(["", "教材", "M590", "台灯", "已下架"]),
+                     st.text(max_size=30)),
+           st.integers(0, 100), st.integers(0, 100))
+    def check(keyword, low, high):
+        cond = ItemFilter(keyword=keyword, min_price=Decimal(low),
+                          max_price=Decimal(high))
+        if low > high:
+            with pytest.raises(ValidationError):
+                app.items.search(cond)
+            return
+        expected = sorted(
+            item.item_id for item in shelf.values()
+            if item.status is ItemStatus.PUBLISHED and low <= item.price <= high
+            and keyword.strip().lower() in f"{item.title} {item.description}".lower()
+        )
+        assert sorted(row.item_id for row in app.items.search(cond)) == expected
+
+    check()
 
 
 @settings(max_examples=200, deadline=None)
@@ -72,7 +82,7 @@ def test_parse_status_rejects_unknown(text):
     """任意状态名：已知别名正常解析，未知一律抛异常而不是返回错误对象。"""
     try:
         status = parse_status(text)
-    except Exception:  # pylint: disable=W0703
+    except ValidationError:
         return
     assert isinstance(status, ItemStatus)
 
@@ -84,9 +94,12 @@ def test_store_load_rejects_corrupt_payload(tmp_path_factory, payload):
     path = tmp_path_factory.mktemp("fuzz") / "db.json"
     path.write_text(payload, encoding="utf-8")
     try:
-        Store(path)          # 构造函数里就会加载
-    except (ValueError, json.JSONDecodeError):
-        pass
+        decoded = json.loads(payload)
+    except ValueError:
+        decoded = None
+    if not isinstance(decoded, dict) or "tables" not in decoded:
+        with pytest.raises(ValueError):
+            Store(path)
 
 
 def test_load_releases_file_on_version_mismatch(tmp_path):
@@ -100,3 +113,24 @@ def test_load_releases_file_on_version_mismatch(tmp_path):
     with pytest.raises(ValueError):
         Store(db)            # 构造即加载，版本不符时提前返回
     db.unlink()              # 句柄未释放时，Windows 上这一步会抛 PermissionError
+
+def test_failed_reload_preserves_live_tables(tmp_path):
+    """后面的表损坏时，前面已解码的表也不能部分生效。"""
+    from campustrade.context import build_application
+    from campustrade.seed import seed
+
+    path = tmp_path / "db.json"
+    app = build_application(path)
+    seed(app)
+    app.flush()
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    before = app.store.users.dump()
+    assert before["rows"]
+    payload["tables"]["users"]["rows"] = []
+    for broken in (None, {"rows": [None]}, {"rows": [{}]},
+                   {"rows": [], "next_id": False}):
+        payload["tables"]["items"] = broken
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        with pytest.raises(ValueError):
+            app.store.load()
+        assert app.store.users.dump() == before

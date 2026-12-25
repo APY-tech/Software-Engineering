@@ -24,6 +24,10 @@ def ids(rows):
 # ---------------------------------------------------------------- 可见性
 
 def test_empty_filter_returns_all_published(app, shelf):
+    # 同时发布时按商品编号倒序，避免依赖系统时钟精度。
+    for item in shelf.values():
+        if item.status is ItemStatus.PUBLISHED:
+            item.published_at = shelf["math"].published_at
     rows = app.items.search(ItemFilter())
     assert len(rows) == 4
     assert ids(rows) == sorted(ids(rows), reverse=True)

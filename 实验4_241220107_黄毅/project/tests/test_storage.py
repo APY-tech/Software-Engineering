@@ -86,7 +86,10 @@ def test_invalid_time_range(app, data):
         app.stats.seller_summary(data.seller_token, start, end)
 
 
-def test_operation_log_is_append_only(app, data, listed):
+def test_operation_log_is_append_only(app, data, listed, monkeypatch):
+    # 固定到上一条日志的时间，覆盖同一时刻连续写入的情况。
+    last = max(app.store.logs.all(), key=lambda row: row.log_id)
+    monkeypatch.setattr(app.journal, "_clock", lambda: last.log_at)
     admin = app.auth.authenticate(data.admin_token)
     before = len(app.journal.query(admin))
     app.trade.reserve(data.buyer_token, listed.item_id, "req-1")

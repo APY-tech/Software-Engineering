@@ -1,10 +1,16 @@
-# 校园二手交易系统（CampusTrade）· 实验三实现
+# 校园二手交易系统（CampusTrade）· 实验四修复版
 
 学号 241220107　姓名 黄毅
 
 依据实验二的需求（19 条）与 UML 设计（类图 / 状态图 / 时序图 / 组件图）实现。
 语言 Python 3，仅用标准库，无需安装依赖即可运行；开发期额外用 pylint 做风格检查、
 pytest 跑单元测试。
+
+## 实验四复测
+
+在本目录执行 python -m pip install -r requirements-dev.txt 和
+python -m pytest -q。回到上一级目录后运行 python -m pytest test -q。
+历史 CI 记录对应提交 716a426，后续本地复测见 test/retest.md。
 
 ## 运行
 
@@ -71,7 +77,7 @@ code/
 
 ## 与实验二设计的对应关系
 
-| 实验二 | 实验三实现 |
+| 实验二 | 实验四修复版 |
 | --- | --- |
 | 类图 8 个包、10 个类、5 个枚举 | `models.py` 一一对应；`ItemRevision` 增加 `category_id` |
 | 类图上的 `Item.submitAudit()` 等方法 | 上移到 `ItemService` / `AuditService`，实体只保留局部判断 |
@@ -79,7 +85,7 @@ code/
 | 时序图"预约" | `TradeService.reserve`：加锁 + 幂等键 + 唯一有效预约 |
 | 组件图 8 个模块 | `services/` 下 7 个服务 + `journal` 横切模块 |
 
-设计差异与理由见实验报告第 5 节。
+设计差异与理由见实验三报告第 2 节。
 
 ## 数据文件
 

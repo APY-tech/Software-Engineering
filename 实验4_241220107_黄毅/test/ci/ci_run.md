@@ -21,3 +21,7 @@
 | 10 | Complete job | success |
 
 总耗时 38 秒，job build-and-test 结论 success。
+
+任务详情（36 秒）：https://github.com/APY-tech/Software-Engineering/actions/runs/48006265749/job/147273111359
+
+运行摘要见 ci_screenshot.png，逐步结果见 steps.png。两张截图均对应以上历史提交。
