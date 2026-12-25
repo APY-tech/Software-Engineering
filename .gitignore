@@ -36,3 +36,9 @@ src/report5/*.aux
 src/report5/*.log
 src/report5/*.out
 src/report5/main.pdf
+
+# 实验四报告编译文件
+src/report4/*.aux
+src/report4/*.log
+src/report4/*.out
+src/report4/main.pdf

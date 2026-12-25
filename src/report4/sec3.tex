@@ -2,7 +2,7 @@
 
 \subsection{修复清单}
 
-分析与测试共确认 7 个真实缺陷，全部修复（\tabref{tab:fix}），逐行 diff 存于
+初次实验修复了 5 个植入缺陷和 2 个模糊测试发现的问题（\tabref{tab:fix}），逐行 diff 存于
 \code{test/fix/diff.txt}。
 
 \begin{table}[htbp]
@@ -16,7 +16,7 @@
 D1 & 硬编码口令 & \code{security.py}\allowbreak\code{:20} & 删掉该常量，初始化口令由 \code{seed.py} 的演示变量提供 & Bandit、大模型 \\
 D2 & 命令注入 & \code{shell.py}\allowbreak\code{:170} & 去掉算式分支，价格只走 \code{normalize\_price} & Pylint、Bandit、大模型 \\
 D3 & 空值解引用 & \code{stats.py}\allowbreak\code{:48} & 恢复 \code{if item is not None} 判空 & mypy、大模型 \\
-D4 & 句柄泄漏 & \code{storage.py}\allowbreak\code{:244} & 改用 \code{with open(...)} & Pylint、模糊测试 \\
+D4 & 句柄泄漏 & \code{storage.py}\allowbreak\code{:244} & 改用 \code{with open(...)} & Pylint、大模型 \\
 D5 & 除零 & \code{stats.py}\allowbreak\code{:54} & \code{finished} 为 0 时均值取 0 & 集成测试、大模型 \\
 F1 & 数值溢出崩溃 & \code{models.py}\allowbreak\code{:322} & 先比上限再 \code{quantize}，并捕获 \code{InvalidOperation} & 模糊测试 \\
 F2 & 损坏文件崩溃 & \code{storage.py}\allowbreak\code{:246} & 校验 \code{payload} 是 dict，否则抛 \code{ValueError} & 模糊测试 \\
@@ -56,9 +56,7 @@ average = amount / finished if finished else Decimal("0.00")
 # 修复前
 handle = open(self._path, encoding="utf-8")
 payload = json.loads(handle.read())
-if payload.get("version") != _JSON_VERSION:
-    raise ValueError("数据文件版本不匹配")
-handle.close()
+# version mismatch raises before handle.close()
 
 # 修复后
 with open(self._path, encoding="utf-8") as handle:
@@ -69,8 +67,8 @@ if payload.get("version") != _JSON_VERSION:
     raise ValueError("数据文件版本不匹配")
 \end{lstlisting}
 
-\textbf{数值溢出（F1）。}原来先 \code{quantize} 再比上限，超精度时在 \code{quantize} 就炸了。
-改为先比上限，并捕获异常兜底：
+\textbf{数值溢出（F1）。}原来先 \code{quantize} 再比上限，超出精度时会抛出异常。
+修改后先检查上限，再捕获舍入异常。
 
 \begin{lstlisting}
 # 修复后
@@ -107,7 +105,14 @@ project 单元测试 & 72 通过 / 1 失败 & 73 通过 & 失败项正是 D5 \\
 \end{table}
 
 \begin{samepage}
-有一条没有修：\code{seed.py}\allowbreak\code{:18} 的 \code{DEMO\_PASSWORD} 仍是字面量，Bandit
-照报 \code{B105}。它是演示数据的初始化口令，改随机值就没法在命令行演示里登录，改成环境变量
-又要给 CI 额外配置。属于仅本地演示数据的低风险项，保留原样。
+另外，\code{seed.py}\allowbreak\code{:18} 的 \code{DEMO\_PASSWORD} 仍是字面量，Bandit
+照报 \code{B105}。该常量仅供本地演示使用。
 \end{samepage}
+
+\subsection{补充复测}
+
+\textbf{时间相同的记录。} 复测时，预约后查询日志，第一条仍是登录记录。货架查询也出现了相同问题，四件同时发布的商品按插入顺序返回。现在以时间倒序为主，时间相同时再按编号倒序。测试固定时间戳，验证最新预约排在首位，商品顺序为 6、3、2、1。
+
+\textbf{查询与快照。} 原随机查询没有把生成的价格传给服务。改用固定货架后，随机组合上下限与关键词，逐件核对结果。快照加载先在临时表中校验数据，再统一替换；新增用例验证后续表结构损坏时，已加载的用户记录保持不变。
+
+本地 Python 3.12 复测通过项目测试 73 项和专项测试 36 项。新增的 1 项是快照回归测试。命令和结果见 \code{test/retest.md}。

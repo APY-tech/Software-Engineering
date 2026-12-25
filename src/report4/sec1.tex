@@ -43,7 +43,7 @@ Bandit 用默认规则集，运行 \code{python -m bandit -r campustrade run.py 
 便于逐条核对，覆盖硬编码凭据、命令注入、弱随机数等模式。
 
 mypy 用 \code{--strict}，重点看 \code{union-attr}（可能为 None 却直接取属性）与
-\code{arg-type}。它的类型推演能判出“空值是否可达”，与形式化验证关注的性质相近。
+\code{arg-type}。这里统计静态类型检查结果，不据此推断程序已经过形式化验证。
 
 大模型用 DeepSeek-V3，分两轮：第一轮只给目录结构与函数签名，让它列出高风险模块、点名需要
 哪些文件；第二轮分四次输入 \code{shell.py}、\code{stats.py}、\code{storage.py}、
@@ -83,12 +83,12 @@ D5 & CWE-369 & 除零 & \code{stats.py}\allowbreak\code{:54} & 新增平均客�
 \footnotesize
 \begin{tabularx}{\textwidth}{@{}L{2.2cm}L{1.5cm}L{1.5cm}L{1.5cm}YL{1.6cm}@{}}
 \toprule
-工具 & 报告数 & 真阳性 & 误报 & 主要检出 & 误报率 \\
+工具 & 报告数 & 真阳性 & 误报 & 主要检出 & 误报占比 \\
 \midrule
 Pylint & 2 & 2 & 0 & D4 句柄泄漏、D2 命令注入 & 0\% \\
 Bandit & 6 & 3 & 3 & D1 硬编码口令、D2 命令注入 & 50\% \\
 mypy & 9 & 5 & 4 & D3 空值、\code{demo.py} 四处未判空 & 44\% \\
-大模型 & 7 & 5 & 2 & D1--D5 全部，外加 2 条臆断 & 29\% \\
+大模型 & 7 & 5 & 2 & D1--D5 全部，外加 2 条误报 & 29\% \\
 \bottomrule
 \end{tabularx}
 \end{table}
