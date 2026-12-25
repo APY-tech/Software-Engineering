@@ -1,8 +1,8 @@
 \section{接口自测}
 
-以下三张终端风格截图由 \code{selftest/make\_screenshots.py} 生成：脚本用 \code{curl} 对本地
-启动的服务发真实请求，把每次请求与响应逐条转录并渲染为 PNG，同时记录预期与实测结论；
-请求中的密码显示为 \code{***}，令牌显示为 \code{\$...\_TOKEN} 或 \code{<令牌已遮蔽>}。
+以下三张截图是在本机 Git Bash 终端（mintty）里对运行中的服务逐条执行 \code{curl} 命令后
+抓取的窗口画面。口令与初始化令牌由环境变量注入，命令中只出现变量名；登录回执里的令牌
+经 \code{sed} 替换为 \code{<TOKEN MASKED>} 后再显示。
 
 \subsection{空库初始化与登录}
 
@@ -11,9 +11,9 @@
 五个字段逐项相同：\code{id=u1}、\code{username=course\_admin}、\code{displayName=课程业务
 管理员}、\code{role=admin}、\code{status=active}（\figref{fig:s1}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.74\textwidth]{s1.png}
+\includegraphics[width=0.84\textwidth]{s1.png}
 \caption{空库初始化、创建管理员、登录与查询当前身份}\label{fig:s1}
 \end{figure}
 
@@ -24,9 +24,9 @@
 \code{FORBIDDEN}，同一请求换管理员令牌返回 200，列表含两个账号
 （\figref{fig:s2}）。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.74\textwidth]{s2.png}
+\includegraphics[width=0.84\textwidth]{s2.png}
 \caption{普通账号注册、重复注册与账号列表权限}\label{fig:s2}
 \end{figure}
 
@@ -37,8 +37,8 @@
 （\figref{fig:s3}）。除截图中的样例外，\code{selftest/check\_contract.py} 还对错误码与
 顺序、重复字段、请求媒体类型、并发注册和停用账号等情形做了断言，全部通过。
 
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.74\textwidth]{s3.png}
+\includegraphics[width=0.84\textwidth]{s3.png}
 \caption{业务记录的权限、修改与删除}\label{fig:s3}
 \end{figure}

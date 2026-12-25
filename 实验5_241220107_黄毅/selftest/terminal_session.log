@@ -1,0 +1,82 @@
+[6n[6n[?9001h[?1004h[m[?25h[?9001l[?1004l[?2004h[1;32mlab5[0m $ printf '\033]0;实验五 接口自测 · 场景一 空库初始化与登录\007\033[2J\033[H'
+[?2004l]0;实验五 接口自测 · 场景一 空库初始化与登录[2J[H[?2004h[1;32mlab5[0m $ # 场景一：空库初始化与登录（口令与初始化令牌由环境变量注入，命令中只出现变量名）
+[?2004l[?2004h[1;32mlab5[0m $ BT="Authorization: Bearer $BOOT_TOKEN"
+[?2004l[?2004h[1;32mlab5[0m $ AB='{"username":"course_admin","password":"'"$ADMIN_PW"'"}'
+[?2004l[?2004h[1;32mlab5[0m $ BB='{"username":"trial_buyer","password":"'"$BUYER_PW"'"}'
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 200，initialized=false
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/ready" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"ready":true,"contract":"common-v1","project":"market","initialized":false}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 201，返回管理员账号（role=admin, status=active）
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X POST "$B/v1/bootstrap" -H "$BT" -H "$J" -d "$AB" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"id":"u1","username":"course_admin","displayName":"课程业务管理员","role":"admin","status":"active"}
+HTTP 201
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200，initialized=true
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/ready" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"ready":true,"contract":"common-v1","project":"market","initialized":true}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200，返回 accessToken（显示时遮蔽）与 user
+[?2004l[?2004h[1;32mlab5[0m $ RESP=$(curl -sS -X POST "$B/v1/auth/login" -H "$J" -d "$AB" -w "$W")
+[?2004l[6n[?9001h[?1004h[m[?25h[?9001l[?1004l[?2004h[1;32mlab5[0m $ echo "$RESP" | sed -E 's/"accessToken":"[^"]+"/"accessToken":"<TOKEN MASKED>"/'
+[?2004l{"accessToken":"<TOKEN MASKED>","tokenType":"Bearer","user":{"id":"u1","username":"course_admin","displayName":"课程业务管理员","role":"admin","status":"active"}}
+HTTP 200
+[?2004h[1;32mlab5[0m $ ADM_TOKEN=$(echo "$RESP" | head -1 | cut -d'"' -f4)
+[?2004l[?2004h[1;32mlab5[0m $ ADT="Authorization: Bearer $ADM_TOKEN"
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 200，/v1/me 返回同一管理员账号
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/me" -H "$ADT" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"id":"u1","username":"course_admin","displayName":"课程业务管理员","role":"admin","status":"active"}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 核对：创建、登录 user、/v1/me 三处账号五字段一致（见上方 JSON）
+[?2004l[?2004h[1;32mlab5[0m $ [K[1;32mlab5[0m $ printf '\033]0;实验五 接口自测 · 场景二 普通账号与权限\007\033[2J\033[H'
+[?2004l]0;实验五 接口自测 · 场景二 普通账号与权限[2J[H[?2004h[1;32mlab5[0m $ # 场景二：普通账号与权限
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 201：注册 trial_buyer，默认 role=buyer、status=active
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X POST "$B/v1/accounts" -H "$J" -d "$BB" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"id":"u2","username":"trial_buyer","displayName":"trial_buyer","role":"buyer","status":"active"}
+HTTP 201
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 409 USERNAME_TAKEN（同名再次注册）
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X POST "$B/v1/accounts" -H "$J" -d "$BB" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"code":"USERNAME_TAKEN","message":"用户名已被注册"}
+HTTP 409
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ BUYER_TOKEN=$(curl -sS -X POST "$B/v1/auth/login" -H "$J" -d "$BB" | cut -d'"' -f4)
+[?2004l[6n[?9001h[?1004h[m[?25h[?9001l[?1004l[?2004h[1;32mlab5[0m $ BUY="Authorization: Bearer $BUYER_TOKEN"
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 403 FORBIDDEN：普通账号读取账号列表
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/accounts" -H "$BUY" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"code":"FORBIDDEN","message":"没有执行该操作的权限"}
+HTTP 403
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200：管理员读同一列表，共 2 个账号
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/accounts" -H "$ADT" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"items":[{"id":"u1","username":"course_admin","displayName":"课程业务管理员","role":"admin","status":"active"},{"id":"u2","username":"trial_buyer","displayName":"trial_buyer","role":"buyer","status":"active"}]}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ [K[1;32mlab5[0m $ printf '\033]0;实验五 接口自测 · 场景三 业务记录与权限\007\033[2J\033[H'
+[?2004l]0;实验五 接口自测 · 场景三 业务记录与权限[2J[H[?2004h[1;32mlab5[0m $ # 场景三：业务记录与权限
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 201：管理员新增 990 分记录
+[?2004l[?2004h[1;32mlab5[0m $ RESP=$(curl -sS -X POST "$B/v1/item" -H "$ADT" -H "$J" -d '{"value":990}' -w "$W")
+[?2004l[6n[?9001h[?1004h[m[?25h[?9001l[?1004l[?2004h[1;32mlab5[0m $ echo "$RESP"
+[?2004l{"id":"i1"}
+HTTP 201
+[?2004h[1;32mlab5[0m $ ITEM=$(echo "$RESP" | head -1 | cut -d'"' -f4)
+[?2004l[?2004h[1;32mlab5[0m $ # 预期 403 FORBIDDEN：普通用户修改被拒
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X PATCH "$B/v1/item?id=$ITEM" -H "$BUY" -H "$J" -d '{"value":1200}' -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"code":"FORBIDDEN","message":"没有执行该操作的权限"}
+HTTP 403
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200：金额仍为 990（未被改动）
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/item?id=$ITEM" -H "$BUY" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"id":"i1","value":990}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200：管理员修改为 1200
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X PATCH "$B/v1/item?id=$ITEM" -H "$ADT" -H "$J" -d '{"value":1200}' -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"id":"i1","value":1200}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 204：管理员删除，无正文
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS -X DELETE "$B/v1/item?id=$ITEM" -H "$ADT" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h
+HTTP 204
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 404 NOT_FOUND：删除后再查
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/item?id=$ITEM" -H "$ADT" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"code":"NOT_FOUND","message":"业务记录不存在"}
+HTTP 404
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ # 预期 200：列表为空
+[?2004l[?2004h[1;32mlab5[0m $ curl -sS "$B/v1/item" -H "$ADT" -w "$W"
+[?2004l[6n[?9001h[?1004h[m[?25h{"items":[]}
+HTTP 200
+[?9001l[?1004l[?2004h[1;32mlab5[0m $ [K[1;32mlab5[0m $ 
