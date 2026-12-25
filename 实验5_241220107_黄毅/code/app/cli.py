@@ -2,8 +2,8 @@
 
 用法示例：
     python -m app.cli ready
-    python -m app.cli bootstrap admin Secret#12345
-    python -m app.cli register buyer_01 Secret#12345 测试买家
+    python -m app.cli bootstrap admin <password>
+    python -m app.cli register buyer_01 <password> 测试买家
     python -m app.cli item-add 990
 """
 
@@ -43,12 +43,19 @@ def main(argv: list[str]) -> int:
         elif command == "login":
             result = service.login({"username": args[0], "password": args[1]})
         elif command == "item-add":
+            actor = service.authenticate(os.environ.get("ACCESS_TOKEN"))
+            if actor["role"] != "admin":
+                raise ApiError(403, "FORBIDDEN", "仅管理员可新增商品")
             result = service.create_item({"value": int(args[0])})
         elif command == "item-list":
+            service.authenticate(os.environ.get("ACCESS_TOKEN"))
             result = service.list_items()
         else:
             print("未知命令：" + command)
             return 2
+    except (IndexError, ValueError):
+        print("请检查参数数量和金额格式")
+        return 2
     except ApiError as exc:
         print(json.dumps({"code": exc.code, "message": exc.message},
                          ensure_ascii=False))

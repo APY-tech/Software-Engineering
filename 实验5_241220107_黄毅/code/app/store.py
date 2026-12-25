@@ -1,7 +1,7 @@
 """SQLite 仓储：账号、会话令牌与业务记录。
 
 数据文件放在环境变量 DATA_DIR 指定的目录（容器内为 /data），
-使用行级唯一约束与 BEGIN IMMEDIATE 事务保证并发写入的原子性。
+使用唯一约束与 BEGIN IMMEDIATE 事务保证并发写入的原子性。
 """
 
 from __future__ import annotations
@@ -37,6 +37,22 @@ CREATE TABLE IF NOT EXISTS items (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS item_details (
+    item_seq INTEGER PRIMARY KEY REFERENCES items(seq) ON DELETE CASCADE,
+    seller TEXT NOT NULL,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS default_item_details AFTER INSERT ON items
+BEGIN
+    INSERT INTO item_details VALUES
+        (NEW.seq, '校园寄售处', '寄售商品 i' || NEW.seq, '其他', '由校园寄售处代售');
+END;
+INSERT OR IGNORE INTO item_details
+    SELECT seq, '校园寄售处', '寄售商品 i' || seq, '其他', '由校园寄售处代售'
+    FROM items WHERE NOT EXISTS
+        (SELECT 1 FROM item_details WHERE item_seq = items.seq);
 """
 
 
@@ -74,7 +90,8 @@ class Store:
             yield conn
             conn.execute("COMMIT")
         except BaseException:
-            conn.execute("ROLLBACK")
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
             raise
         finally:
             conn.close()

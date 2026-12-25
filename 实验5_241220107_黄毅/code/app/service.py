@@ -229,7 +229,7 @@ class Service:
 
     def update_access(self, actor: dict, account_id: str, body: object) -> dict:
         """业务管理员调整某账号的角色与启停状态。"""
-        if not _ID_RE.fullmatch(account_id) or _ACCOUNT_SEQ_RE.fullmatch(account_id) is None:
+        if not _ID_RE.fullmatch(account_id):
             raise bad_request("accountId 格式不合规")
         payload = _object(body, {"role", "status"})
         role = payload["role"]
@@ -238,7 +238,10 @@ class Service:
             raise bad_request("role 须为当前项目支持的角色：admin、buyer、seller")
         if not isinstance(status, str) or status not in ("active", "disabled"):
             raise bad_request("status 须为 active 或 disabled")
-        target_seq = int(_ACCOUNT_SEQ_RE.fullmatch(account_id).group(1))
+        matched = _ACCOUNT_SEQ_RE.fullmatch(account_id)
+        if not matched or int(matched[1]) > 2**63 - 1:
+            raise not_found("目标账号不存在")
+        target_seq = int(matched[1])
         with self.store.write() as conn:
             row = conn.execute("SELECT * FROM accounts WHERE seq = ?",
                                (target_seq,)).fetchone()
@@ -274,7 +277,7 @@ class Service:
     def _lookup_item(self, conn: sqlite3.Connection,
                      item_id: str) -> sqlite3.Row | None:
         matched = _ITEM_SEQ_RE.fullmatch(item_id)
-        if matched is None:
+        if matched is None or int(matched[1]) > 2**63 - 1:
             return None
         return conn.execute("SELECT * FROM items WHERE seq = ?",
                             (int(matched.group(1)),)).fetchone()
