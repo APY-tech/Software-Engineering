@@ -270,6 +270,12 @@ def main() -> int:
         s, _, _, _ = api.call("POST", "/v1/accounts", raw=b'{"username":"dup_01","username":"dup_02","password":"DupPass#2026"}', headers={"Content-Type": "application/json"})
         check("重复字段 400", s == 400)
 
+        for uid in ("absent-user", "u" + "9" * 63):
+            s, _, d, _ = api.call("PUT", f"/v1/accounts/{uid}/access", token=admin_token,
+                                  body={"role": "buyer", "status": "active"})
+            check("合法但不存在的账号 " + uid, s == 404)
+        s, _, d, _ = api.call("GET", "/v1/item?id=i" + "9" * 63, token=admin_token)
+        check("64 字符商品 ID", s == 404)
         print()
         print("失败项：", failures if failures else "无")
         return 1 if failures else 0

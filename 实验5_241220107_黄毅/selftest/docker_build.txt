@@ -2,7 +2,7 @@
 
 #1 [internal] load build definition from Dockerfile
 #1 transferring dockerfile: 717B 0.0s done
-#1 DONE 0.1s
+#1 DONE 0.0s
 
 #2 [internal] load metadata for docker.io/library/python:3.12-slim
 #2 DONE 0.1s
@@ -12,42 +12,41 @@
 #3 DONE 0.0s
 
 #4 [internal] load build context
-#4 transferring context: 35.77kB 0.0s done
-#4 DONE 0.1s
+#4 transferring context: 21.49kB done
+#4 DONE 0.0s
 
 #5 [1/7] FROM docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 #5 resolve docker.io/library/python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 0.0s done
-#5 DONE 0.2s
+#5 DONE 0.0s
 
 #6 [2/7] WORKDIR /app
-#6 DONE 0.4s
+#6 CACHED
 
 #7 [3/7] COPY requirements.txt ./
-#7 DONE 0.1s
+#7 CACHED
 
 #8 [4/7] COPY wheels/ /wheels/
-#8 DONE 0.1s
+#8 CACHED
 
 #9 [5/7] RUN python -m pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.txt
-#9 2.943 Looking in links: /wheels
-#9 2.949 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
-#9 DONE 3.0s
+#9 2.534 Looking in links: /wheels
+#9 2.541 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#9 DONE 2.6s
 
 #10 [6/7] RUN useradd --create-home appuser && mkdir -p /data && chown appuser:appuser /data
-#10 DONE 0.6s
+#10 DONE 0.3s
 
 #11 [7/7] COPY app/ ./app/
 #11 DONE 0.1s
 
 #12 exporting to image
 #12 exporting layers
-#12 exporting layers 0.4s done
-#12 exporting manifest sha256:fa9076151a71c32a5cd2ac76b02a6e8a0d081d0b061b968fc0b751ce3330cc4a 0.0s done
-#12 exporting config sha256:40aa22e9bd83efdd6e4376ce33ada9d3c4f9eaa85cb5a39609928aef103be8db 0.0s done
-#12 exporting attestation manifest sha256:ef63aadc081cd014480e4fb140be47a28177f12300f217dd80de0396d143806e 0.0s done
-#12 exporting manifest list sha256:6b73cf66921502c105c06bec11f7360f6c33c0ca47c2ae79ac638cc2d8ef7eb1
-#12 exporting manifest list sha256:6b73cf66921502c105c06bec11f7360f6c33c0ca47c2ae79ac638cc2d8ef7eb1 0.0s done
-#12 naming to docker.io/library/campustrade-api:lab5 done
-#12 unpacking to docker.io/library/campustrade-api:lab5
-#12 unpacking to docker.io/library/campustrade-api:lab5 0.2s done
-#12 DONE 0.7s
+#12 exporting layers 0.2s done
+#12 exporting manifest sha256:50cfeb2d95c5cc657fec90bb735e57e68424b027487abe542cbda3ac13936dd2 0.0s done
+#12 exporting config sha256:58a053cd67589054fced908ad7538addb80b55c3d1396b17449dbb3a6da66af4 0.0s done
+#12 exporting attestation manifest sha256:349447ff323f20f67c145d96cb1a9f3cc6655ebf2f801da911c28a5b7bebbbb8 0.0s done
+#12 exporting manifest list sha256:62198efb5e858a678e10d649ef2928cf171f2ecdf334ce0cf1a25b97a492ba67 0.0s done
+#12 naming to docker.io/library/campustrade-api:lab5-review-241220107
+#12 naming to docker.io/library/campustrade-api:lab5-review-241220107 done
+#12 unpacking to docker.io/library/campustrade-api:lab5-review-241220107 0.1s done
+#12 DONE 0.4s

@@ -1,7 +1,7 @@
 """驱动离线评测器跑完公开样例（含 P5 同卷重建）。
 
 用法：python selftest/run_offline_judge.py [评测器目录]
-默认评测器目录为仓库外的 .workbuddy/lab5（解压 lab5-offline-judge.zip 得到）。
+默认从当前目录的 lab5 子目录读取解压后的课程评测器。
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CODE = HERE.parent / "code"
-JUDGE_DIR = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (HERE.parent.parent / ".workbuddy" / "lab5").resolve()
+JUDGE_DIR = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else (Path.cwd() / "lab5").resolve()
 
 
 def free_port() -> int:
