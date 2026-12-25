@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.25)  24 DEC 2026 12:03
+This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025) (preloaded format=xelatex 2026.1.25)  25 DEC 2026 19:10
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -737,21 +737,21 @@ Underfull \hbox (badness 4168) in paragraph at lines 47--52
 [1
 
 ]
-Underfull \hbox (badness 10000) in paragraph at lines 99--101
+Underfull \hbox (badness 10000) in paragraph at lines 101--103
 []\TU/SimSun(0)/m/n/10.95 成 功 响 应：| \TU/lmr/m/n/10.95 201\TU/SimSun(0)/m/n/10.9
 5 ，| \TU/Consolas(0)/m/n/10.95 {"reservationId":"r12","itemId":"i7","buyerId":"
 u3"",
  []
 
 
-Underfull \hbox (badness 10000) in paragraph at lines 101--104
+Underfull \hbox (badness 10000) in paragraph at lines 103--106
 []\TU/SimSun(0)/m/n/10.95 失 败 情 况：|  令 牌 无 效 \TU/lmr/m/n/10.95 401\TU/SimSun(0)
 /m/n/10.95 ；|  商 品 不 存 在 \TU/lmr/m/n/10.95 404 \TU/Consolas(0)/m/n/10.95 NOT_FO
 UND\TU/SimSun(0)/m/n/10.95 ；|  商 品 已 预 约 或 已 下 架
  []
 
 
-Underfull \hbox (badness 3646) in paragraph at lines 101--104
+Underfull \hbox (badness 3646) in paragraph at lines 103--106
 \TU/lmr/m/n/10.95 409 \TU/Consolas(0)/m/n/10.95 ITEM_NOT_AVAILABLE\TU/SimSun(0)
 /m/n/10.95 ；|  卖 家 预 约 自 己 的 商 品 \TU/lmr/m/n/10.95 403 \TU/Consolas(0)/m/n/10.9
 5 FORBIDDEN\TU/SimSun(0)/m/n/10.95 ；|  留 言 超 长 \TU/lmr/m/n/10.95 422
@@ -760,7 +760,14 @@ Underfull \hbox (badness 3646) in paragraph at lines 101--104
 ) (./sec2.tex
 
 [2]
-Underfull \hbox (badness 10000) in paragraph at lines 54--60
+Underfull \hbox (badness 10000) in paragraph at lines 54--61
+[]\TU/Consolas(0)/m/n/10.95 code/ \TU/SimSun(0)/m/n/10.95 目 录 是 评 测 机 的 构 建 上 下
+ 文，|  包 含：| \TU/Consolas(0)/m/n/10.95 Dockerfile\TU/SimSun(0)/m/n/10.95 、| \TU/
+Consolas(0)/m/n/10.95 requirements.txt\TU/SimSun(0)/m/n/10.95 、|
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 54--61
 \TU/SimSun(0)/m/n/10.95 、| \TU/Consolas(0)/m/n/10.95 service.py\TU/SimSun(0)/m/
 n/10.95 、| \TU/Consolas(0)/m/n/10.95 store.py\TU/SimSun(0)/m/n/10.95 、| \TU/Con
 solas(0)/m/n/10.95 security.py\TU/SimSun(0)/m/n/10.95 、| \TU/Consolas(0)/m/n/10
@@ -770,7 +777,7 @@ Sun(0)/m/n/10.95 、| \TU/Consolas(0)/m/n/10.95 __init__.py\TU/SimSun(0)/m/n/10.
  []
 
 
-Underfull \hbox (badness 1831) in paragraph at lines 54--60
+Underfull \hbox (badness 1831) in paragraph at lines 54--61
 \TU/SimSun(0)/m/n/10.95 交 包 里 不 放 \TU/Consolas(0)/m/n/10.95 __pycache__\TU/SimS
 un(0)/m/n/10.95 、|  本 地 数 据 库、| \TU/Consolas(0)/m/n/10.95 .venv \TU/SimSun(0)/m
 /n/10.95 和 真 实 令 牌；|  初 始 化 令 牌 由 评 测 机 通 过
@@ -808,7 +815,7 @@ Package rerunfilecheck Info: File `main.out' has not changed.
 Here is how much of TeX's memory you used:
  17530 strings out of 473832
  384335 string characters out of 5733158
- 983853 words of memory out of 5000000
+ 1014853 words of memory out of 5000000
  40342 multiletter control sequences out of 15000+600000
  562998 words of font info for 87 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191

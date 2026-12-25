@@ -5,18 +5,18 @@ Python（本机 3.13，容器镜像内 3.12），运行时只用标准库，没�
 JSON 文件改为 SQLite，数据库文件放在环境变量 \code{DATA\_DIR} 指定的目录，容器内即
 \code{/data} 数据卷，账号与记录都持久化在该文件中。
 
-前序实验已实现的功能包括：账号注册、登录与停用；商品发布、修改送审、审核、预约、确认与
-完成；举报处置、统计和操作日志；配套 73 个原有测试与实验四新增的 35 个测试。本实验把
-与界面无关的操作从命令行代码中抽到 \code{app/service.py}，新增 HTTP 入口
-\code{app/server.py}，原有命令行入口保留为 \code{app/cli.py}，两者调用同一组服务函数。
+前序实验已实现账号注册与登录、商品发布与审核、预约与成交、举报处置、统计和操作日志。
+本实验按公共约定把账号与业务记录的规则集中到 \code{app/service.py}，\code{app/server.py}
+负责 HTTP 路由、令牌与 JSON 解析，\code{app/cli.py} 提供命令行入口，两者调用同一组服务
+方法；口令散列沿用前序实验的 PBKDF2-HMAC-SHA256、随机盐和 120000 轮迭代。
 
 \section{API 设计与实现}
 
 \subsection{接口与分层}
 
 公共约定要求的 8 个账号操作与 5 个业务记录操作全部实现（\tabref{tab:api}）。HTTP 层
-只做四件事：按方法和路径路由、解析 Bearer 令牌、严格解析 JSON、把服务层的错误统一
-写成 \code{\{"code","message"\}}。账号创建、密码校验、权限判断、记录读写都在
+负责按方法和路径路由、解析 Bearer 令牌、接口级角色检查、严格解析 JSON，并把服务层
+的错误统一写成 \code{\{"code","message"\}}。字段与取值校验、账号状态、记录读写都在
 \code{Service} 中，CLI 入口直接调用同名方法，不经过 HTTP。
 
 \begin{table}[htbp]
@@ -52,16 +52,17 @@ DELETE & \code{/v1/item?id=} & 业务管理员 & 204，无正文 \\
 
 \subsection{以 POST /v1/item 为例}
 
-\textbf{value 对应的业务字段。}公共接口的 \code{value} 对应商品的标价，整数、单位为分，
-\code{990} 即 9.90 元。原项目 \code{Item.price} 存的是 \code{Decimal} 元且要求大于 0；
-接口层在 \code{\_item\_value} 里先按 JSON 语义校验：布尔值、字符串、小数分和超范围值
-都拒绝，允许 \code{990.0} 这类数值为整数的写法，\code{0} 表示免费。写入时存进
-\code{items.value}（整数分），不再经过元与分的换算。
+\textbf{value 对应的业务字段。}公共接口的 \code{value} 对应商品的标价，按约定用整数
+分表示，\code{990} 即 9.90 元。原项目的 \code{Item.price} 是 \code{Decimal} 元；
+本实验的 \code{items.value} 直接存整数分，不做元与分的换算。\code{\_item\_value}
+按 JSON 语义校验：布尔值、字符串、非整数的浮点数和超出 0--1000000 的值都返回 422，
+\code{990.0} 这类数值为整数的写法按 990 接受，\code{0} 表示免费。
 
-\textbf{其余参数怎样补齐。}商品原本需要卖家、分类、名称、描述四个字段，最小请求只给
-\code{value}。服务端在 \code{Service.create\_item} 中补齐：卖家取当前登录的账号（该接口
-只允许业务管理员调用），分类不存在时先准备默认分类“其他”，名称取“闲置商品
-\#流水号”，描述留空。修改价格只更新 \code{value}，ID 与补齐出来的关联字段保持原值。
+\textbf{其余参数怎样补齐。}客户端的最小请求只给 \code{value}；\code{Service} 的
+\code{create\_item} 写入 \code{created\_at} 与 \code{updated\_at}（UTC 时间），并用
+\code{items} 表的自增序号生成 ID（\code{i\{seq\}}）。本实验的记录模型只保存金额与
+时间戳，原项目商品的卖家、分类、名称、描述不在 \code{/v1/item} 的字段内；修改时只
+更新 \code{value} 与 \code{updated\_at}，ID 和 \code{created\_at} 不变，删除后序号不复用。
 
 \textbf{HTTP 入口如何复用服务并返回。}注册、登录、新增记录等都先在 \code{Service} 中写成
 独立方法，命令行入口 \code{python -m app.cli item-add 990} 和 HTTP 入口调用的是同一个
@@ -72,10 +73,11 @@ DELETE & \code{/v1/item?id=} & 业务管理员 & 204，无正文 \\
 def create_item(self, body):
     payload = _object(body, {"value"})          # 未知字段/缺字段 -> 422
     value = _item_value(payload["value"])       # 整数、0..1000000
+    now = _now()                                # UTC 时间
     with self.store.write() as conn:            # BEGIN IMMEDIATE
         cur = conn.execute("INSERT INTO items (value, created_at, updated_at)"
                            " VALUES (?, ?, ?)", (value, now, now))
-        item_id = f"i{cur.lastrowid}"
+        item_id = _item_id(cur.lastrowid)       # i{seq}
     return {"id": item_id}
 
 # app/server.py（节选）
